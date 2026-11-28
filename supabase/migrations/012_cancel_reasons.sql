@@ -6,3 +6,4 @@
 -- 013 (طُبّقت باسم edit_listing_revert_paid): get_my_listing, update_my_listing (يعيد العرض إلى pending),
 -- worker_revert_paid, admin_revert_paid (إلغاء الطلب وفوائده بعد الاستلام), broker_whatsapp.
 -- 014 (hide_map_until_paid): public_listings بلا إحداثيات/رابط، _map_link، my_orders/worker_orders تُرجع map_link (للزبون بعد الدفع فقط).
+-- 015 (admin_delete_worker): حذف عامل نهائياً دون حظر.

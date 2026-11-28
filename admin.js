@@ -309,7 +309,8 @@ async function appsView() {
         const back = () => act(() => ok(sb.from('workers').update({ active: true }).eq('id', w.id)), 'أُعيد تفعيل العامل');
         card.append(h('hr'), h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' },
           h('span', { class: 'badge ' + (w.active ? 'active' : 'hidden') }, w.active ? 'معتمد حالياً' : 'موقوف'),
-          w.active ? h('button', { class: 'btn red sm', onclick: stop }, 'إلغاء عمله') : h('button', { class: 'btn pri sm', onclick: back }, 'إعادة تفعيله')));
+          w.active ? h('button', { class: 'btn red sm', onclick: stop }, 'إلغاء عمله') : h('button', { class: 'btn pri sm', onclick: back }, 'إعادة تفعيله'),
+          h('button', { class: 'btn red sm', onclick: () => confirm('حذف ' + x.first_name + ' نهائياً؟ يمكنه التسجيل وطلب العمل من جديد.') && act(() => rpc('admin_delete_worker', { p_worker: w.id }), 'تم حذف العامل') }, '🗑️ حذف')));
       }
     }
     root.append(card);
@@ -352,7 +353,8 @@ async function workersView() {
           if (w.active && !a.checked) { why = await askReason('إلغاء عمل ' + w.name); if (why === null) { a.checked = true; return; } }
           await act(() => ok(sb.from('workers').update({ rate_pct: +r.value, active: a.checked }).eq('id', w.id)), 'تم الحفظ');
           if (w.active && !a.checked) showMsgs('أبلغ العامل', [['💬 أرسل الرد', wa(w.phone, `السلام عليكم ${w.name}، تم إيقاف عملك معنا في عقارات سوف.${reasonLine(why)}`)]]);
-        } }, 'حفظ'))));
+        } }, 'حفظ'),
+        h('button', { class: 'btn red sm', onclick: () => confirm('حذف ' + w.name + ' نهائياً؟ يمكنه لاحقاً التسجيل أو طلب العمل من جديد بنفس بريده. أرباحه السابقة المستلمة تبقى في الحسابات.') && act(() => rpc('admin_delete_worker', { p_worker: w.id }), 'تم حذف العامل') }, '🗑️ حذف'))));
   }
   if (!ws.length) root.append(h('div', { class: 'empty' }, 'لا يوجد عمال بعد.'));
   return root;
