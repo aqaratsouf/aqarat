@@ -170,16 +170,15 @@ const ownerHideMsg = (l, r, rejected) => `السلام عليكم ${l.owner_name
   if (standalone || !hdr || !('serviceWorker' in navigator)) return;
   let dp = null;
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  const b = h('button', { class: 'inst', type: 'button', style: 'display:none' }, '📲 ثبّت التطبيق');
+  const b = h('button', { class: 'inst', type: 'button' }, '📲 ثبّت التطبيق');
   hdr.append(b);
-  if (ios) b.style.display = '';
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); dp = e; b.style.display = ''; });
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); dp = e; });
   addEventListener('appinstalled', () => { b.style.display = 'none'; toast('تم تثبيت التطبيق ✅'); });
   b.onclick = async () => {
-    if (dp) { dp.prompt(); await dp.userChoice.catch(() => {}); dp = null; b.style.display = 'none'; return; }
+    if (dp) { dp.prompt(); await dp.userChoice.catch(() => {}); dp = null; return; }
     const m = h('div', { class: 'modal', onclick: e => { if (e.target === m) m.remove(); } },
       h('div', { class: 'box', style: 'max-width:420px' }, h('h3', {}, 'تثبيت التطبيق'),
-        h('p', {}, ios ? 'في سفاري: اضغط زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية».' : 'من قائمة المتصفح ⋮ اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'),
+        h('p', {}, ios ? 'في سفاري: اضغط زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية».' : 'من قائمة المتصفح ⋮ (أعلى الشاشة) اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». إن لم يظهر الخيار فقد يكون التطبيق مثبّتاً عندك.'),
         h('button', { class: 'btn', onclick: () => m.remove() }, 'إغلاق')));
     document.body.append(m);
   };
