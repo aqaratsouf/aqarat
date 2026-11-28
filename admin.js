@@ -42,9 +42,12 @@ async function act(fn, msg) { try { await fn(); if (msg) toast(msg); render(); }
 
 // ---------------- الطلبات ----------------
 async function ordersView() {
-  const [orders, workers] = await Promise.all([
+  const [orders, workers, lls] = await Promise.all([
     ok(sb.from('orders').select('*, workers(name, phone)').order('id', { ascending: false })),
-    ok(sb.from('workers').select('*').order('id', { ascending: false }))]);
+    ok(sb.from('workers').select('*').order('id', { ascending: false })),
+    ok(sb.from('listings').select('id,lat,lng,map_url'))]);
+  const maps = new Map(lls.map(l => [l.id, l.map_url || (l.lat != null && l.lng != null ? `https://www.google.com/maps?q=${l.lat},${l.lng}` : null)]));
+  orders.forEach(o => { o.map_link = maps.get(o.listing_id) || null; });
   const active = workers.filter(w => w.active);
   const cancelOrder = async (o, title) => {
     const r = await askReason(title);

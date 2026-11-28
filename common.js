@@ -112,7 +112,7 @@ const ownerMsg = (o, paid) => `السلام عليكم ${o.owner_name}، ${paid 
 const splitLines = o => `\n• تسلّم للوسيط: ${money(o.commission)}\n• تسلّم لصاحب الشقة: ${money(o.owner_total)}\n• المجموع: ${money(o.total)}\n`;
 const clientApprovedMsg = o => `السلام عليكم ${o.client_name}، تمت الموافقة على حجزك «${o.listing_title}» ${period(o)}.\nالمبالغ المطلوبة منك:${splitLines(o)}سلّم مبلغ الوسيط وسنرسل لك رقم صاحب الشقة. (عقارات سوف)`;
 // رسالة للزبون عند تسليم المبلغ
-const clientPaidMsg = o => `السلام عليكم ${o.client_name}، تم حجز الشقة «${o.listing_title}» ${period(o)}.\nالمبالغ:${splitLines(o)}رقم صاحب الشقة للتواصل المباشر: ${o.owner_name} ${o.owner_phone}\nالعنوان: ${o.address}\nنتمنى لكم إقامة طيبة. (عقارات سوف)`;
+const clientPaidMsg = o => `السلام عليكم ${o.client_name}، تم حجز الشقة «${o.listing_title}» ${period(o)}.\nالمبالغ:${splitLines(o)}رقم صاحب الشقة للتواصل المباشر: ${o.owner_name} ${o.owner_phone}\nالعنوان: ${o.address}\n${o.map_link ? 'الموقع في الخرائط: ' + o.map_link + '\n' : ''}نتمنى لكم إقامة طيبة. (عقارات سوف)`;
 
 // نافذة فيها أزرار واتساب جاهزة
 function showMsgs(title, items) {
