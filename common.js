@@ -162,3 +162,25 @@ function askReason(title, hint = 'اكتب السبب الذي سيظهر للش
 const reasonLine = r => r ? `\nالسبب: ${r}\n` : ' ';
 const clientCancelMsg = (o, r) => `السلام عليكم ${o.client_name}، نعتذر، تم إلغاء طلبك «${o.listing_title}» (${period(o)}).${reasonLine(r)}(عقارات سوف)`;
 const ownerHideMsg = (l, r, rejected) => `السلام عليكم ${l.owner_name}، ${rejected ? 'نعتذر، لم يُقبل' : 'تم إخفاء'} عرضك «${l.title}».${reasonLine(r)}(عقارات سوف)`;
+
+// ---- تثبيت التطبيق (PWA) ----
+(() => {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const hdr = document.querySelector('header.top');
+  if (standalone || !hdr || !('serviceWorker' in navigator)) return;
+  let dp = null;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const b = h('button', { class: 'inst', type: 'button', style: 'display:none' }, '📲 ثبّت التطبيق');
+  hdr.append(b);
+  if (ios) b.style.display = '';
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); dp = e; b.style.display = ''; });
+  addEventListener('appinstalled', () => { b.style.display = 'none'; toast('تم تثبيت التطبيق ✅'); });
+  b.onclick = async () => {
+    if (dp) { dp.prompt(); await dp.userChoice.catch(() => {}); dp = null; b.style.display = 'none'; return; }
+    const m = h('div', { class: 'modal', onclick: e => { if (e.target === m) m.remove(); } },
+      h('div', { class: 'box', style: 'max-width:420px' }, h('h3', {}, 'تثبيت التطبيق'),
+        h('p', {}, ios ? 'في سفاري: اضغط زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية».' : 'من قائمة المتصفح ⋮ اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».'),
+        h('button', { class: 'btn', onclick: () => m.remove() }, 'إغلاق')));
+    document.body.append(m);
+  };
+})();

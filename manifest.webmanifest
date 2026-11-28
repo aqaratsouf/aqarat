@@ -4,6 +4,7 @@
   "description": "وساطة في كراء الشقق المجهزة باليوم وغير المجهزة بالشهر",
   "lang": "ar",
   "dir": "rtl",
+  "id": "./",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

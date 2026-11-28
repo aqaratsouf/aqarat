@@ -78,3 +78,4 @@ header.top h1{color:#fff}header.top h1 small{color:#f3d58a;font-weight:400;font-
 .tbl{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;font-size:14px}
 .tbl th,.tbl td{padding:8px 10px;border-bottom:1px solid #e5eceb;text-align:start;vertical-align:top}
 .tbl th{background:#e8f0ef;white-space:nowrap}
+.inst{background:#f3d58a;color:#0b2a5b;border:0;border-radius:8px;padding:6px 12px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
