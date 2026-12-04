@@ -1,5 +1,5 @@
 const app = $('#app');
-const LSTATE = { pending: ['wait', '⏳ قيد المراجعة'], active: ['done', '✅ منشور للزبائن'], hidden: ['no', '⏸️ مخفي حالياً'] };
+const LSTATE = { pending: ['wait', '⏳ قيد المراجعة'], active: ['done', '✅ منشور للزبائن'], hidden: ['no', '⏸️ مخفي حالياً'], expired: ['no', '⌛ انتهت مدته (لا طلبات)'] };
 const KLB = { furnished: 'مجهزة (باليوم)', unfurnished: 'غير مجهزة (بالشهر)' };
 
 async function myListingsView() {
@@ -12,7 +12,8 @@ async function myListingsView() {
         h('div', {}, h('b', {}, l.title + ' '), h('span', { class: 'step ' + cls }, txt)),
         h('div', { class: 'muted' }, KLB[l.kind] + ' — سعرك: ' + money(l.price)),
         l.status_note ? h('div', { class: 'note' }, 'ملاحظة الإدارة: ' + l.status_note) : null,
-        l.status !== 'active' ? h('button', { class: 'btn pri sm', onclick: () => editListing(l.id) }, '✏️ تعديل وإعادة الإرسال') : null,
+        l.status === 'expired' ? h('button', { class: 'btn pri sm', style: 'margin-inline-end:6px', onclick: async () => { try { await rpc('renew_my_listing', { p_id: l.id }); toast('تم تجديد العرض وعاد منشوراً'); myListingsView(); } catch (e) { toast(e.message, false); } } }, '🔄 تجديد العرض') : null,
+        l.status !== 'active' ? h('button', { class: 'btn sm', onclick: () => editListing(l.id) }, '✏️ تعديل وإعادة الإرسال') : null,
         h('h4', {}, 'الحجوزات المؤكدة'),
         l.bookings.length ? l.bookings.map(b => h('div', { class: 'sum' },
           h('div', {}, h('span', {}, 'المدة'), h('span', {}, 'من ' + fd(b.start) + ' إلى ' + fd(b.end))),
@@ -41,7 +42,6 @@ requireAuth(app, { title: 'صاحب الشقة', sub: 'سجّل دخولك أو 
 
 function addView(user, onDone, edit) {
 let keep = edit ? (edit.photos || []).slice() : [];
-let keepVideo = edit ? (edit.video || null) : null;
 const LABELS = ['غرفة نوم', 'صالون', 'مطبخ', 'حمام', 'مدخل / واجهة', 'أخرى'];
 let RATE = 10, lat = null, lng = null;
 const rowsBox = h('div');
@@ -92,12 +92,6 @@ const keepBox = h('div');
 function drawKeep() { keepBox.replaceChildren(...keep.map((p, i) => h('div', { class: 'photos-row' }, h('span', {}, '🖼️ ' + p.label), h('button', { type: 'button', class: 'btn red sm', onclick: () => { keep.splice(i, 1); drawKeep(); } }, '✕')))); }
 drawKeep();
 
-const vFile = h('input', { type: 'file', accept: 'video/mp4,video/quicktime,video/webm,video/*' });
-const vOld = h('div');
-function drawVideo() { vOld.replaceChildren(...(keepVideo ? [h('div', { class: 'photos-row' }, h('span', {}, '🎬 فيديو مرفوع سابقاً'), h('span', {}), h('button', { type: 'button', class: 'btn red sm', onclick: () => { keepVideo = null; drawVideo(); } }, '✕'))] : [])); }
-drawVideo();
-vFile.addEventListener('change', () => { const f = vFile.files[0]; if (f && f.size > VIDEO_MAX_MB * 1048576) { toast(`حجم الفيديو ${(f.size / 1048576).toFixed(0)} ميغابايت، والحد الأقصى ${VIDEO_MAX_MB}. صوّر فيديو أقصر.`, false); vFile.value = ''; } });
-
 const form = h('form', { class: 'card pad' });
 form.append(
   h('label', {}, 'نوع الشقة'), kindSel,
@@ -111,9 +105,6 @@ form.append(
   h('div', { class: 'muted' }, 'أضف صوراً للغرف والمطبخ والحمام (صورة واحدة على الأقل، حتى 20).'),
   keepBox, rowsBox,
   h('button', { type: 'button', class: 'btn sm', onclick: () => rowsBox.children.length < 20 && addPhoto() }, '+ إضافة صورة'),
-  h('h4', {}, '🎬 فيديو للشقة (اختياري)'),
-  h('div', { class: 'muted' }, `يساعد الزبون على رؤية الشقة بوضوح. فيديو واحد قصير (نحو 30 ثانية)، حتى ${VIDEO_MAX_MB} ميغابايت.`),
-  vOld, vFile,
   h('div', { class: 'note' }, '⚠️ نحن غير مسؤولين عمّا يقوم به الزبون داخل الشقة، ولا نتولى مراقبة سلامتها أو نظافتها. عليك تنبيه الزبون بنفسك إلى طلباتك الخاصة، مثل المحافظة على سلامة الشقة ونظافتها.'),
   h('label', { style: 'font-weight:400' }, agree, ' قرأت الملاحظة وأوافق عليها'),
   btn);
@@ -127,11 +118,9 @@ form.addEventListener('submit', async ev => {
       const { sel, file } = r._get();
       photos.push({ label: sel.value, file: await uploadTo('listing-photos', file.files[0]) });
     }
-    let video = keepVideo;
-    if (vFile.files[0]) { btn.textContent = 'جاري رفع الفيديو... قد يستغرق دقيقة، لا تغلق الصفحة'; video = await uploadVideo(vFile.files[0]); }
     const body = {
       kind: kindSel.value, title: title.value, description: desc.value, owner_name: oname.value, owner_phone: ophone.value,
-      address: addr.value, lat, lng, map_url: mapurl.value, price: parseInt(price.value), photos, video };
+      address: addr.value, lat, lng, map_url: mapurl.value, price: parseInt(price.value), photos };
     if (edit) await rpc('update_my_listing', { p_id: edit.id, p: body }); else await rpc('submit_listing', { p: body });
     form.replaceChildren(h('div', { class: 'sum' }, h('h3', {}, '✅ تم استلام عرضك'),
       h('p', {}, '⏳ حالة العرض الآن: قيد المراجعة. سننشره بعد الموافقة عليه، وتتابع حالته وحجوزاته من «عروضي».'),

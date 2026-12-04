@@ -1,5 +1,5 @@
 const TABS = { orders: 'الطلبات', listings: 'العروض', users: 'المستخدمون', apps: 'طلبات العمل', workers: 'العمال', settings: 'الإعدادات' };
-const ST = { new: 'جديد', confirmed: 'مؤكد', paid: 'مدفوع', cancelled: 'ملغى', pending: 'بانتظار المراجعة', active: 'منشور', hidden: 'مخفي' };
+const ST = { new: 'جديد', confirmed: 'مؤكد', paid: 'مدفوع', cancelled: 'ملغى', pending: 'بانتظار المراجعة', active: 'منشور', hidden: 'مخفي', expired: 'منتهي (بلا طلبات)' };
 const KL = { furnished: 'مجهزة (باليوم)', unfurnished: 'غير مجهزة (بالشهر)' };
 const app = $('#app');
 let tab = 'orders', ofilter = 'new';
@@ -197,10 +197,11 @@ async function listingsView() {
       h('div', { class: 'body' },
         h('div', {}, h('b', {}, l.title + ' '), h('span', { class: 'badge ' + l.status }, ST[l.status])),
         h('div', { class: 'muted' }, KL[l.kind] + ' — ' + l.address),
-        kv([['المالك', l.owner_name], ['هاتفه', tel(l.owner_phone)], ['سعره', money(l.price)], ['سعر الزبون', money(withRate(l.price, Number(rate)))], ['الصور', l.photos.length], ['الفيديو', l.video ? h('a', { href: videoUrl(l.video), target: '_blank', rel: 'noopener' }, '🎬 مشاهدة') : 'لا يوجد']]),
+        kv([['المالك', l.owner_name], ['هاتفه', tel(l.owner_phone)], ['سعره', money(l.price)], ['سعر الزبون', money(withRate(l.price, Number(rate)))], ['الصور', l.photos.length]]),
         h('div', { style: 'display:flex;gap:6px;margin-top:8px;flex-wrap:wrap' },
           l.status !== 'active' ? h('button', { class: 'btn pri sm', onclick: () => setStatus(l.id, 'active', 'تم النشر') }, 'نشر') : null,
           l.status === 'active' ? h('button', { class: 'btn sm', onclick: () => hide(l, false) }, 'إخفاء') : null,
+          l.status === 'expired' ? h('button', { class: 'btn sm', onclick: () => showMsgs('أبلغ صاحب الشقة', [['💬 أبلغ صاحب الشقة', wa(l.owner_phone, `مرحباً ${l.owner_name}،\nعرضك «${l.title}» أُخفي تلقائياً لانتهاء مدته دون أي طلب من زبون.\nيمكنك تجديده بنفسك من حسابك: «عروضي» ثم «🔄 تجديد العرض».`)]]) }, '💬 أبلغ المالك') : null,
           l.status === 'pending' ? h('button', { class: 'btn red sm', onclick: () => hide(l, true) }, '❌ رفض') : null,
           h('a', { class: 'btn sm', style: 'text-decoration:none', target: '_blank', rel: 'noopener', href: listingOwnerMsg(l) }, '💬 واتساب للمالك'),
           h('button', { class: 'btn red sm', onclick: () => del(l) }, '🗑️ حذف نهائي')))));
@@ -372,6 +373,20 @@ async function settingsView() {
     h('div', { class: 'muted' }, 'التغيير يسري على العروض والطلبات الجديدة فقط؛ الطلبات السابقة تحتفظ بنسبتها.'),
     h('button', { class: 'btn pri', style: 'margin-top:10px' }, 'حفظ النسبة'));
   f1.onsubmit = e => { e.preventDefault(); act(() => ok(sb.from('settings').update({ rate_pct: +rate.value }).eq('id', 1)), 'تم حفظ النسبة'); };
+  const ex = (await ok(sb.from('settings').select('auto_expire,expire_days').eq('id', 1)))[0] || {};
+  const exOn = h('input', { type: 'checkbox', checked: !!ex.auto_expire });
+  const exDays = h('input', { type: 'number', min: 7, max: 365, value: ex.expire_days || 30, required: true });
+  const fx = h('form', { class: 'card pad' }, h('h3', {}, '⌛ الإخفاء التلقائي للعروض بلا طلبات'),
+    h('div', { class: 'muted' }, 'عند التفعيل يُخفى تلقائياً كل عرض منشور تجاوزت مدته العدد المحدد من الأيام ولم يطلبه أي زبون أبداً. العروض التي لها طلبات لا تُمَسّ. لا يُحذف حساب المالك ولا أي طلب أو معاملة، ويبقى العرض في حسابه مع زر «تجديد».'),
+    h('label', { style: 'font-weight:400;margin-top:8px' }, exOn, ' تفعيل الإخفاء التلقائي'),
+    h('label', {}, 'المدة بالأيام (7 إلى 365)'), exDays,
+    h('div', { style: 'display:flex;gap:8px;margin-top:10px' },
+      h('button', { class: 'btn pri' }, 'حفظ'),
+      h('button', { type: 'button', class: 'btn', onclick: async () => {
+        if (!exOn.checked) return toast('فعّل الخيار واحفظ أولاً', false);
+        try { const n = await rpc('admin_expire_now'); toast(n ? `أُخفي ${n} عرض` : 'لا توجد عروض منتهية الآن'); } catch (e) { toast(e.message, false); }
+      } }, 'فحص الآن')));
+  fx.onsubmit = e => { e.preventDefault(); act(() => ok(sb.from('settings').update({ auto_expire: exOn.checked, expire_days: Math.min(365, Math.max(7, +exDays.value || 30)) }).eq('id', 1)), 'تم الحفظ'); };
   const o = h('input', { type: 'password', required: true, autocomplete: 'current-password' });
   const n = h('input', { type: 'password', required: true, minlength: 8, autocomplete: 'new-password' });
   const f2 = h('form', { class: 'card pad' }, h('h3', {}, 'تغيير كلمة المرور'),
@@ -433,7 +448,7 @@ async function settingsView() {
     await ok(sb.from('settings').update(upd).eq('id', 1));
   }, 'تم حفظ هوية الموقع'); };
   const f4 = await appsSwitch();
-  return h('div', {}, f5, f4, f1, f3, f2);
+  return h('div', {}, f5, f4, f1, fx, f3, f2);
 }
 
 async function boot() {

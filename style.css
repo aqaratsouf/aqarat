@@ -19,7 +19,7 @@ main{max-width:1100px;margin:0 auto;padding:16px}
 .card .body{padding:12px}
 .price{color:var(--g2);font-weight:700;font-size:18px}
 .badge{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;background:#e2eceb}
-.badge.new,.badge.pending{background:#fde68a}.badge.confirmed,.badge.active{background:#bbf7d0}.badge.cancelled,.badge.hidden{background:#fecaca}
+.badge.new,.badge.pending{background:#fde68a}.badge.confirmed,.badge.active{background:#bbf7d0}.badge.cancelled,.badge.hidden,.badge.expired{background:#fecaca}
 .muted{color:var(--mut);font-size:14px}
 label{display:block;margin:10px 0 3px;font-weight:600;font-size:14px}
 input,select,textarea{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:#fff}
