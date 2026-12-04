@@ -31,7 +31,7 @@ function contractBox(st) {
   if (st.active) return h('div', { class: 'note', style: 'background:#dcfce7;color:#166534' }, `✅ لديك عقد وساطة ساري منذ ${fd(st.active.signed_at)} (${st.active.version_title}). يشمل كل عروضك، ولا يلزمك عقد جديد لكل عرض.`);
   const c = st.current;
   return h('div', { class: 'note' }, h('b', {}, '📄 يلزم عقد وساطة لنشر عروضك'),
-    h('div', {}, 'هو عقد واحد يشمل كل عروضك الحالية والقادمة. نزّل النموذج، اطبعه واملأه، ثم احضره موقَّعاً إلى مكتبنا، وبعد إبرامه يُنشر عرضك.'),
+    h('div', {}, 'هو عقد واحد يشمل كل عروضك الحالية والقادمة. نزّل النموذج، اطبعه واملأه، ثم احضره موقَّعاً إلى مكتبنا ومعه نسخة من بطاقة التعريف الوطنية، وبعد إبرامه يُنشر عرضك.'),
     c ? h('a', { class: 'btn pri sm', style: 'display:inline-block;margin-top:6px', href: contractUrl(c.file_url), target: '_blank', rel: 'noopener', download: '' }, '⬇️ تنزيل نموذج العقد (PDF)') : h('div', { class: 'muted' }, 'سيتوفر نموذج العقد قريباً.'));
 }
 async function editListing(id) {
