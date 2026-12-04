@@ -1,4 +1,4 @@
-const TABS = { orders: 'الطلبات', listings: 'العروض', users: 'المستخدمون', apps: 'طلبات العمل', workers: 'العمال', settings: 'الإعدادات' };
+const TABS = { orders: 'الطلبات', listings: 'العروض', contracts: 'العقود', users: 'المستخدمون', apps: 'طلبات العمل', workers: 'العمال', settings: 'الإعدادات' };
 const ST = { new: 'جديد', confirmed: 'مؤكد', paid: 'مدفوع', cancelled: 'ملغى', pending: 'بانتظار المراجعة', active: 'منشور', hidden: 'مخفي', expired: 'منتهي (بلا طلبات)' };
 const KL = { furnished: 'مجهزة (باليوم)', unfurnished: 'غير مجهزة (بالشهر)' };
 const app = $('#app');
@@ -34,7 +34,7 @@ function nav() {
 async function render() {
   nav();
   app.replaceChildren(h('div', { class: 'empty' }, 'جاري التحميل...'));
-  try { app.replaceChildren(await ({ orders: ordersView, listings: listingsView, users: usersView, apps: appsView, workers: workersView, settings: settingsView })[tab]()); }
+  try { app.replaceChildren(await ({ orders: ordersView, listings: listingsView, contracts: contractsView, users: usersView, apps: appsView, workers: workersView, settings: settingsView })[tab]()); }
   catch (e) { app.replaceChildren(h('div', { class: 'empty' }, e.message)); }
 }
 
@@ -169,7 +169,8 @@ function listingOwnerMsg(l) {
   return `https://wa.me/${intl}?text=${encodeURIComponent(txt)}`;
 }
 async function listingsView() {
-  const [ls, rate] = await Promise.all([ok(sb.from('listings').select('*').order('id', { ascending: false })), rpc('get_rate')]);
+  const [ls, rate, ct] = await Promise.all([ok(sb.from('listings').select('*').order('id', { ascending: false })), rpc('get_rate'), rpc('admin_contracts')]);
+  const hasContract = {}; (ct.owners || []).forEach(o => { if (o.active) hasContract[o.user] = o.active; });
   const setStatus = (id, status, msg) => act(() => rpc('admin_set_listing_status', { p_listing: id, p_status: status }), msg);
   const hide = async (l, rejected) => {
     const r = await askReason(rejected ? 'رفض هذا العرض' : 'إخفاء هذا العرض');
@@ -197,9 +198,11 @@ async function listingsView() {
       h('div', { class: 'body' },
         h('div', {}, h('b', {}, l.title + ' '), h('span', { class: 'badge ' + l.status }, ST[l.status])),
         h('div', { class: 'muted' }, KL[l.kind] + ' — ' + l.address),
-        kv([['المالك', l.owner_name], ['هاتفه', tel(l.owner_phone)], ['سعره', money(l.price)], ['سعر الزبون', money(withRate(l.price, Number(rate)))], ['الصور', l.photos.length]]),
+        kv([['المالك', l.owner_name], ['هاتفه', tel(l.owner_phone)], ['سعره', money(l.price)], ['سعر الزبون', money(withRate(l.price, Number(rate)))], ['الصور', l.photos.length], ['العقد', l.owner_user ? (hasContract[l.owner_user] ? `✅ ساري منذ ${fd(hasContract[l.owner_user].signed_at)}` : '⚠️ لا عقد ساري') : '—']]),
         h('div', { style: 'display:flex;gap:6px;margin-top:8px;flex-wrap:wrap' },
-          l.status !== 'active' ? h('button', { class: 'btn pri sm', onclick: () => setStatus(l.id, 'active', 'تم النشر') }, 'نشر') : null,
+          l.status !== 'active' ? (hasContract[l.owner_user] || !l.owner_user
+            ? h('button', { class: 'btn pri sm', onclick: () => setStatus(l.id, 'active', 'تم النشر') }, 'نشر')
+            : h('button', { class: 'btn pri sm', onclick: () => { if (confirm(`تأكيد: تم إبرام العقد مع ${l.owner_name} (النسخة الحالية، تاريخ اليوم) وتريد نشر العرض؟`)) act(() => rpc('admin_sign_and_publish', { p_listing: l.id }), 'تم تسجيل العقد ونشر العرض'); } }, '✅ تم إبرام العقد ونشر')) : null,
           l.status === 'active' ? h('button', { class: 'btn sm', onclick: () => hide(l, false) }, 'إخفاء') : null,
           l.status === 'expired' ? h('button', { class: 'btn sm', onclick: () => showMsgs('أبلغ صاحب الشقة', [['💬 أبلغ صاحب الشقة', wa(l.owner_phone, `مرحباً ${l.owner_name}،\nعرضك «${l.title}» أُخفي تلقائياً لانتهاء مدته دون أي طلب من زبون.\nيمكنك تجديده بنفسك من حسابك: «عروضي» ثم «🔄 تجديد العرض».`)]]) }, '💬 أبلغ المالك') : null,
           l.status === 'pending' ? h('button', { class: 'btn red sm', onclick: () => hide(l, true) }, '❌ رفض') : null,
@@ -211,7 +214,7 @@ async function listingsView() {
 }
 
 // ---------------- المستخدمون (زبائن وأصحاب شقق) ----------------
-const ORD_ST = o => o.status === 'cancelled' ? 'ملغى' : o.paid ? 'تم تسليم المبلغ' : o.status === 'confirmed' ? 'مؤكد' : 'قيد الانتظار';
+const ORD_ST = o => o.status === 'cancelled' ? 'ملغى' : o.paid ? 'سُلِّم المبلغ للوسيط أو العامل' : o.status === 'confirmed' ? 'مؤكد' : 'قيد الانتظار';
 async function usersView() {
   const us = await rpc('admin_users');
   const root = h('div'), body = h('tbody');
@@ -365,12 +368,62 @@ async function workersView() {
 }
 
 // ---------------- الإعدادات ----------------
+async function contractsView() {
+  const d = await rpc('admin_contracts');
+  const root = h('div');
+  // ---- نسخ العقد ----
+  const title = h('input', { required: true, maxlength: 120, placeholder: 'مثال: عقد وساطة إطاري (النسخة 2)' });
+  const pct = h('input', { type: 'number', step: '0.1', min: 0, max: 50, required: true, value: d.current ? d.current.commission_pct : 10 });
+  const from = h('input', { type: 'date', required: true, value: iso(new Date()) });
+  const note = h('input', { maxlength: 300, placeholder: 'ملاحظة (اختياري): ما الذي تغيّر؟' });
+  const file = h('input', { type: 'file', accept: 'application/pdf', required: true });
+  const f = h('form', { class: 'card pad' }, h('h3', {}, '➕ إضافة نسخة عقد جديدة'),
+    h('div', { class: 'muted' }, 'ارفع ملف العقد بصيغة PDF. تظهر النسخة الجديدة لأصحاب الشقق الذين لا عقد لهم ابتداءً من تاريخ سريانها، ويبقى العقد القديم محفوظاً عند من وقّعه حتى تُجدّد له العقد.'),
+    h('label', {}, 'عنوان النسخة'), title,
+    h('div', { class: 'row' }, h('div', {}, h('label', {}, 'نسبة الوساطة % في هذه النسخة'), pct), h('div', {}, h('label', {}, 'تاريخ السريان'), from)),
+    h('label', {}, 'ملف العقد (PDF، حتى 5 ميغابايت)'), file, h('label', {}, 'ملاحظة'), note,
+    h('button', { class: 'btn pri', style: 'margin-top:10px' }, 'رفع وإضافة'));
+  f.onsubmit = e => { e.preventDefault(); act(async () => {
+    const fl = file.files[0];
+    if (!fl) throw new Error('اختر ملف PDF');
+    if (fl.type !== 'application/pdf' && !/\.pdf$/i.test(fl.name)) throw new Error('الملف يجب أن يكون PDF');
+    if (fl.size > 5 * 1048576) throw new Error('حجم الملف أكبر من 5 ميغابايت');
+    const path = uuid() + '.pdf';
+    const up = await sb.storage.from('contracts').upload(path, fl, { contentType: 'application/pdf', cacheControl: '3600' });
+    if (up.error) throw new Error('تعذر رفع الملف: ' + up.error.message);
+    await rpc('admin_add_contract_version', { p_title: title.value, p_pct: +pct.value, p_from: from.value, p_url: `${CFG.SUPABASE_URL}/storage/v1/object/public/contracts/${path}`, p_note: note.value });
+  }, 'تمت إضافة نسخة العقد'); };
+  root.append(f);
+  root.append(h('h3', {}, 'نسخ العقد'),
+    ...(d.versions || []).map(v => h('div', { class: 'card pad' },
+      h('div', {}, h('b', {}, v.title + ' '), d.current && d.current.id === v.id ? h('span', { class: 'badge active' }, 'السارية الآن') : null),
+      h('div', { class: 'muted' }, `النسبة ${v.commission_pct}% — تسري من ${fd(v.effective_from)}${v.note ? ' — ' + v.note : ''}`),
+      h('a', { class: 'btn sm', style: 'display:inline-block;margin-top:6px', href: contractUrl(v.file_url), target: '_blank', rel: 'noopener' }, '📄 فتح الملف'))));
+  // ---- عقود أصحاب الشقق ----
+  root.append(h('h3', {}, 'أصحاب الشقق والعقود'));
+  if (!(d.owners || []).length) root.append(h('div', { class: 'empty' }, 'لا أصحاب شقق بعد.'));
+  for (const o of d.owners || []) {
+    root.append(h('div', { class: 'card pad' },
+      h('div', {}, h('b', {}, (o.name || 'بدون اسم') + ' '), o.phone ? tel(o.phone) : null),
+      h('div', { class: 'muted' }, `${o.listings} عرض — ` + (o.active ? `✅ عقد ساري: ${o.active.version_title} (منذ ${fd(o.active.signed_at)})` : '⚠️ لا عقد ساري')),
+      h('div', { style: 'display:flex;gap:6px;margin-top:8px;flex-wrap:wrap' },
+        !o.active ? h('button', { class: 'btn pri sm', onclick: () => { if (confirm('تسجيل أن العقد (النسخة السارية) أُبرم مع ' + (o.name || 'المالك') + ' اليوم؟')) act(() => rpc('admin_sign_contract', { p_owner: o.user }), 'تم تسجيل العقد'); } }, '✅ تم إبرام العقد') : null,
+        o.active ? h('button', { class: 'btn sm', onclick: () => { if (confirm('إبرام عقد جديد (النسخة السارية الآن) مع ' + (o.name || 'المالك') + '؟ يبقى القديم في السجل.')) act(() => rpc('admin_sign_contract', { p_owner: o.user }), 'تم تسجيل العقد الجديد'); } }, '➕ عقد جديد (تجديد)') : null,
+        o.active ? h('button', { class: 'btn red sm', onclick: async () => {
+          const r = await askReason('إلغاء العقد مع هذا المالك (تُخفى عروضه المنشورة)'); if (r === null) return;
+          act(() => rpc('admin_cancel_contract', { p_owner: o.user, p_reason: r }), 'أُلغي العقد وأُخفيت عروضه المنشورة'); } }, '🚫 إلغاء العقد') : null),
+      (o.history || []).length ? h('details', { style: 'margin-top:6px' }, h('summary', { class: 'muted' }, 'سجل العقود'),
+        ...o.history.map(x => h('div', { class: 'muted' }, `${x.version_title} — ${fd(x.signed_at)} — ${({ active: 'ساري', superseded: 'استُبدل بعقد أحدث', cancelled: 'ملغى' })[x.status]}${x.cancel_reason ? ' (' + x.cancel_reason + ')' : ''}`))) : null));
+  }
+  return root;
+}
+
 async function settingsView() {
   const cur = Number(await rpc('get_rate'));
   const rate = h('input', { type: 'number', step: '0.1', min: 0, max: 50, value: cur, required: true });
   const f1 = h('form', { class: 'card pad' }, h('h3', {}, 'نسبة الوساطة'),
     h('label', {}, 'النسبة % (تُضاف على سعر صاحب الشقة)'), rate,
-    h('div', { class: 'muted' }, 'التغيير يسري على العروض والطلبات الجديدة فقط؛ الطلبات السابقة تحتفظ بنسبتها.'),
+    h('div', { class: 'muted' }, 'التغيير يسري على العروض والطلبات الجديدة فقط؛ الطلبات السابقة تحتفظ بنسبتها. وعند تغيير النسبة أضف نسخة عقد جديدة من تبويب «العقود».'),
     h('button', { class: 'btn pri', style: 'margin-top:10px' }, 'حفظ النسبة'));
   f1.onsubmit = e => { e.preventDefault(); act(() => ok(sb.from('settings').update({ rate_pct: +rate.value }).eq('id', 1)), 'تم حفظ النسبة'); };
   const ex = (await ok(sb.from('settings').select('auto_expire,expire_days').eq('id', 1)))[0] || {};

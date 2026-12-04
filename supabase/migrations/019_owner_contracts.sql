@@ -1,0 +1,5 @@
+-- 019: owner framework contracts (applied in Supabase)
+-- tables contract_versions / owner_contracts (RLS, RPC-only), bucket 'contracts' (pdf, admin write),
+-- RPCs: my_contract_status, admin_contracts, admin_add_contract_version, admin_sign_contract,
+-- admin_cancel_contract (hides active listings), admin_sign_and_publish; admin_set_listing_status and
+-- renew_my_listing now require an active contract.

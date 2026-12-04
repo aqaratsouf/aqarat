@@ -91,6 +91,7 @@ async function uploadTo(bucket, file) {
 }
 const videoUrl = path => `${CFG.SUPABASE_URL}/storage/v1/object/public/listing-videos/${path}`;
 const VIDEO_MAX_MB = 50;
+const contractUrl = u => /^https:/.test(u) ? u : u;
 const photoUrl = path => `${CFG.SUPABASE_URL}/storage/v1/object/public/listing-photos/${path}`;
 
 function toast(msg, good = true) {
@@ -120,7 +121,7 @@ const waBtn = (label, href, cls = 'btn sm') => h('a', { class: cls, style: 'text
 const period = o => `من ${fd(o.start_date)} إلى ${fd(o.end_date)}`;
 const unitWord = o => o.kind === 'furnished' ? 'يوم' : 'شهر';
 // رسالة لصاحب الشقة: تم كراء سكنك
-const ownerMsg = (o, paid) => `السلام عليكم ${o.owner_name}، ${paid ? 'تم تسليم المبلغ و' : ''}تم كراء شقتك «${o.listing_title}» من طرف الزبون ${o.client_name} (هاتفه: ${o.client_phone}) لمدة ${o.units} ${unitWord(o)} ${period(o)}. المبلغ المستحق لك: ${money(o.owner_total)}. نرجو تنبيه الزبون على الحفاظ على نظافة الشقة وتجهيزاتها. (عقارات سوف)`;
+const ownerMsg = (o, paid) => `السلام عليكم ${o.owner_name}، ${paid ? 'تم تسليم مبلغ الوساطة للوسيط أو العامل و' : ''}تم كراء شقتك «${o.listing_title}» من طرف الزبون ${o.client_name} (هاتفه: ${o.client_phone}) لمدة ${o.units} ${unitWord(o)} ${period(o)}. بدل الكراء الخاص بك: ${money(o.owner_total)} (تستلمه من الزبون مباشرة). نرجو تنبيه الزبون على الحفاظ على نظافة الشقة وتجهيزاتها. (عقارات سوف)`;
 // رسالة للزبون عند الموافقة: المبلغ للوسيط والمبلغ لصاحب الشقة كلٌّ على حدة
 const splitLines = o => `\n• تسلّم للوسيط: ${money(o.commission)}\n• تسلّم لصاحب الشقة: ${money(o.owner_total)}\n• المجموع: ${money(o.total)}\n`;
 const clientApprovedMsg = o => `السلام عليكم ${o.client_name}، تمت الموافقة على حجزك «${o.listing_title}» ${period(o)}.\nالمبالغ المطلوبة منك:${splitLines(o)}سلّم مبلغ الوسيط وسنرسل لك رقم صاحب الشقة. (عقارات سوف)`;

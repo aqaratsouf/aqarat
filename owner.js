@@ -5,8 +5,8 @@ const KLB = { furnished: 'مجهزة (باليوم)', unfurnished: 'غير مج�
 async function myListingsView() {
   app.replaceChildren(h('div', { class: 'empty' }, 'جاري التحميل...'));
   try {
-    const ls = await rpc('my_listings');
-    app.replaceChildren(h('h2', {}, 'عروضي'), ...(ls.length ? ls.map(l => {
+    const [ls, cst] = await Promise.all([rpc('my_listings'), rpc('my_contract_status').catch(() => null)]);
+    app.replaceChildren(h('h2', {}, 'عروضي'), ls.length ? contractBox(cst) : null, ...(ls.length ? ls.map(l => {
       const [cls, txt] = LSTATE[l.status] || LSTATE.pending;
       return h('div', { class: 'card pad' },
         h('div', {}, h('b', {}, l.title + ' '), h('span', { class: 'step ' + cls }, txt)),
@@ -19,13 +19,21 @@ async function myListingsView() {
           h('div', {}, h('span', {}, 'المدة'), h('span', {}, 'من ' + fd(b.start) + ' إلى ' + fd(b.end))),
           h('div', {}, h('span', {}, 'الزبون'), h('span', {}, b.client_name + ' (' + b.persons + ' أشخاص)')),
           h('div', {}, h('span', {}, 'هاتفه'), h('a', { class: 'link', href: 'tel:' + b.client_phone }, b.client_phone)),
-          h('div', { class: 'tot' }, h('span', {}, 'مبلغك المستحق'), h('span', {}, money(b.amount))),
-          h('div', {}, h('span', {}, 'التسليم'), h('span', {}, b.paid ? '✅ تم تسليم المبلغ' : '⏳ لم يُسلَّم بعد')))) : h('div', { class: 'muted' }, 'لا حجوزات مؤكدة بعد.'));
+          h('div', { class: 'tot' }, h('span', {}, 'بدل الكراء الخاص بك (تستلمه من الزبون مباشرة)'), h('span', {}, money(b.amount))),
+          h('div', {}, h('span', {}, 'مبلغ الوساطة'), h('span', {}, b.paid ? '✅ سُلِّم للوسيط أو العامل' : '⏳ لم يُسلَّم بعد')))) : h('div', { class: 'muted' }, 'لا حجوزات مؤكدة بعد.'));
     }) : [h('div', { class: 'empty' }, 'لم تضف أي عرض بعد.')]));
   } catch (e) { app.replaceChildren(h('div', { class: 'empty' }, e.message)); }
 }
 
 let CUR_USER = null;
+function contractBox(st) {
+  if (!st) return null;
+  if (st.active) return h('div', { class: 'note', style: 'background:#dcfce7;color:#166534' }, `✅ لديك عقد وساطة ساري منذ ${fd(st.active.signed_at)} (${st.active.version_title}). يشمل كل عروضك، ولا يلزمك عقد جديد لكل عرض.`);
+  const c = st.current;
+  return h('div', { class: 'note' }, h('b', {}, '📄 يلزم عقد وساطة لنشر عروضك'),
+    h('div', {}, 'هو عقد واحد يشمل كل عروضك الحالية والقادمة. نزّل النموذج، اطبعه واملأه، ثم احضره موقَّعاً إلى مكتبنا، وبعد إبرامه يُنشر عرضك.'),
+    c ? h('a', { class: 'btn pri sm', style: 'display:inline-block;margin-top:6px', href: contractUrl(c.file_url), target: '_blank', rel: 'noopener', download: '' }, '⬇️ تنزيل نموذج العقد (PDF)') : h('div', { class: 'muted' }, 'سيتوفر نموذج العقد قريباً.'));
+}
 async function editListing(id) {
   try {
     const cur = await rpc('get_my_listing', { p_id: id });
@@ -122,7 +130,8 @@ form.addEventListener('submit', async ev => {
       kind: kindSel.value, title: title.value, description: desc.value, owner_name: oname.value, owner_phone: ophone.value,
       address: addr.value, lat, lng, map_url: mapurl.value, price: parseInt(price.value), photos };
     if (edit) await rpc('update_my_listing', { p_id: edit.id, p: body }); else await rpc('submit_listing', { p: body });
-    form.replaceChildren(h('div', { class: 'sum' }, h('h3', {}, '✅ تم استلام عرضك'),
+    let cst = null; try { cst = await rpc('my_contract_status'); } catch {}
+    form.replaceChildren(h('div', { class: 'sum' }, h('h3', {}, '✅ تم استلام عرضك'), contractBox(cst),
       h('p', {}, '⏳ حالة العرض الآن: قيد المراجعة. سننشره بعد الموافقة عليه، وتتابع حالته وحجوزاته من «عروضي».'),
       h('button', { type: 'button', class: 'btn pri', onclick: onDone }, 'الذهاب إلى عروضي')));
   } catch (e) { toast(e.message, false); btn.disabled = false; btn.textContent = 'إرسال العرض'; }

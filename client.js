@@ -26,7 +26,7 @@ function listView() {
   }
 
 const STEP = o => o.status === 'cancelled' ? ['no', '❌ تم إلغاء الطلب']
-  : o.paid ? ['done', '💰 تم تسليم المبلغ']
+  : o.paid ? ['done', '💰 تم تسليم المبلغ للوسيط أو العامل']
   : o.status === 'confirmed' ? ['go', '✅ تمت الموافقة — بانتظار تسليم المبلغ'] : ['wait', '⏳ طلبك قيد الانتظار (بانتظار التأكيد)'];
 async function ordersView() {
   app.replaceChildren(h('div', { class: 'empty' }, 'جاري التحميل...'));
