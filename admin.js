@@ -377,7 +377,7 @@ async function settingsView() {
   const exOn = h('input', { type: 'checkbox', checked: !!ex.auto_expire });
   const exDays = h('input', { type: 'number', min: 7, max: 365, value: ex.expire_days || 30, required: true });
   const fx = h('form', { class: 'card pad' }, h('h3', {}, '⌛ الإخفاء التلقائي للعروض بلا طلبات'),
-    h('div', { class: 'muted' }, 'عند التفعيل يُخفى تلقائياً كل عرض منشور تجاوزت مدته العدد المحدد من الأيام ولم يطلبه أي زبون أبداً. العروض التي لها طلبات لا تُمَسّ. لا يُحذف حساب المالك ولا أي طلب أو معاملة، ويبقى العرض في حسابه مع زر «تجديد».'),
+    h('div', { class: 'muted' }, 'عند التفعيل يُخفى تلقائياً كل عرض منشور لم يصله أي طلب خلال المدة المحددة: إما لا طلبات له أبداً، أو آخر طلب له أقدم من المدة. العرض الذي تتواصل عليه الطلبات لا يُمَسّ. لا يُحذف حساب المالك ولا أي طلب أو معاملة، ويبقى العرض في حسابه مع زر «تجديد».'),
     h('label', { style: 'font-weight:400;margin-top:8px' }, exOn, ' تفعيل الإخفاء التلقائي'),
     h('label', {}, 'المدة بالأيام (7 إلى 365)'), exDays,
     h('div', { style: 'display:flex;gap:8px;margin-top:10px' },

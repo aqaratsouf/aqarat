@@ -1,3 +1,4 @@
 -- 017: auto-hide stale listings (applied in Supabase)
 -- status 'expired'; listings.published_at (+trigger); settings.auto_expire / expire_days;
 -- expire_stale_listings() via pg_cron daily 02:00; admin_expire_now(); renew_my_listing(); my_listings shows note for expired.
+-- 018: expire_stale_listings now uses the date of the LAST order (any status) or publish date, whichever is later.
