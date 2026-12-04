@@ -3,3 +3,4 @@
 -- RPCs: my_contract_status, admin_contracts, admin_add_contract_version, admin_sign_contract,
 -- admin_cancel_contract (hides active listings), admin_sign_and_publish; admin_set_listing_status and
 -- renew_my_listing now require an active contract.
+-- 020: renew_my_listing now sets status pending (waits for admin approval); expire note text updated.

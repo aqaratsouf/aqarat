@@ -12,7 +12,7 @@ async function myListingsView() {
         h('div', {}, h('b', {}, l.title + ' '), h('span', { class: 'step ' + cls }, txt)),
         h('div', { class: 'muted' }, KLB[l.kind] + ' — سعرك: ' + money(l.price)),
         l.status_note ? h('div', { class: 'note' }, 'ملاحظة الإدارة: ' + l.status_note) : null,
-        l.status === 'expired' ? h('button', { class: 'btn pri sm', style: 'margin-inline-end:6px', onclick: async () => { try { await rpc('renew_my_listing', { p_id: l.id }); toast('تم تجديد العرض وعاد منشوراً'); myListingsView(); } catch (e) { toast(e.message, false); } } }, '🔄 تجديد العرض') : null,
+        l.status === 'expired' ? h('button', { class: 'btn pri sm', style: 'margin-inline-end:6px', onclick: async () => { try { await rpc('renew_my_listing', { p_id: l.id }); toast('أُرسل طلب التجديد، وينتظر موافقة الإدارة'); myListingsView(); } catch (e) { toast(e.message, false); } } }, '🔄 تجديد العرض (بانتظار الموافقة)') : null,
         l.status !== 'active' ? h('button', { class: 'btn sm', onclick: () => editListing(l.id) }, '✏️ تعديل وإعادة الإرسال') : null,
         h('h4', {}, 'الحجوزات المؤكدة'),
         l.bookings.length ? l.bookings.map(b => h('div', { class: 'sum' },
