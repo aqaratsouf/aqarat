@@ -182,7 +182,10 @@ async function listingsView() {
     const withOrders = confirm('هل تحذف معه كل الطلبات المرتبطة به (كأن شيئاً لم يحدث)؟\nموافق = احذفها أيضاً · إلغاء = أبقِ الطلبات في السجل');
     await act(async () => {
       const photos = await rpc('admin_delete_listing', { p_listing: l.id, p_with_orders: withOrders });
-      await sb.storage.from('listing-photos').remove((photos || []).map(p => p.file)); // تنظيف الصور (لا يمنع الحذف إن فشل)
+      const list = photos || [];
+      await sb.storage.from('listing-photos').remove(list.filter(p => p.file).map(p => p.file)); // تنظيف الصور (لا يمنع الحذف إن فشل)
+      const vids = list.filter(p => p.video).map(p => p.video);
+      if (vids.length) await sb.storage.from('listing-videos').remove(vids);
     }, 'تم الحذف نهائياً');
   };
   const root = h('div');
@@ -194,7 +197,7 @@ async function listingsView() {
       h('div', { class: 'body' },
         h('div', {}, h('b', {}, l.title + ' '), h('span', { class: 'badge ' + l.status }, ST[l.status])),
         h('div', { class: 'muted' }, KL[l.kind] + ' — ' + l.address),
-        kv([['المالك', l.owner_name], ['هاتفه', tel(l.owner_phone)], ['سعره', money(l.price)], ['سعر الزبون', money(withRate(l.price, Number(rate)))], ['الصور', l.photos.length]]),
+        kv([['المالك', l.owner_name], ['هاتفه', tel(l.owner_phone)], ['سعره', money(l.price)], ['سعر الزبون', money(withRate(l.price, Number(rate)))], ['الصور', l.photos.length], ['الفيديو', l.video ? h('a', { href: videoUrl(l.video), target: '_blank', rel: 'noopener' }, '🎬 مشاهدة') : 'لا يوجد']]),
         h('div', { style: 'display:flex;gap:6px;margin-top:8px;flex-wrap:wrap' },
           l.status !== 'active' ? h('button', { class: 'btn pri sm', onclick: () => setStatus(l.id, 'active', 'تم النشر') }, 'نشر') : null,
           l.status === 'active' ? h('button', { class: 'btn sm', onclick: () => hide(l, false) }, 'إخفاء') : null,

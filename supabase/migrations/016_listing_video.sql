@@ -1,0 +1,3 @@
+-- 016: optional listing video (applied in Supabase)
+-- listings.video (uuid.mp4|webm|mov), public bucket listing-videos (50MB, authenticated upload),
+-- get_my_listing / public_listings / submit_listing / update_my_listing / admin_delete_listing updated.

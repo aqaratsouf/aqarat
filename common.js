@@ -71,6 +71,17 @@ function resizeToBlob(file, max = 1400, q = 0.8) {
   });
 }
 
+async function uploadVideo(file) {
+  if (file.size > VIDEO_MAX_MB * 1048576) throw new Error(`حجم الفيديو ${(file.size / 1048576).toFixed(0)} ميغابايت، والحد الأقصى ${VIDEO_MAX_MB}. صوّر فيديو أقصر (نحو 30 ثانية) أو بجودة أقل.`);
+  const ext = file.type === 'video/webm' ? 'webm' : file.type === 'video/quicktime' ? 'mov' : file.type === 'video/mp4' ? 'mp4' : ((file.name.match(/\.(mp4|webm|mov)$/i) || [])[1] || '').toLowerCase();
+  if (!ext) throw new Error('صيغة الفيديو غير مدعومة. استخدم MP4 أو MOV أو WebM.');
+  const ct = { mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' }[ext];
+  const path = uuid() + '.' + ext;
+  const { error } = await sb.storage.from('listing-videos').upload(path, file, { contentType: ct, cacheControl: '31536000' });
+  if (error) throw new Error('تعذر رفع الفيديو، تأكد من حجمه واتصالك ثم حاول مرة أخرى');
+  return path;
+}
+
 async function uploadTo(bucket, file) {
   const blob = await resizeToBlob(file);
   const path = uuid() + '.jpg';
@@ -78,6 +89,8 @@ async function uploadTo(bucket, file) {
   if (error) throw new Error('تعذر رفع الصورة، حاول مرة أخرى');
   return path;
 }
+const videoUrl = path => `${CFG.SUPABASE_URL}/storage/v1/object/public/listing-videos/${path}`;
+const VIDEO_MAX_MB = 50;
 const photoUrl = path => `${CFG.SUPABASE_URL}/storage/v1/object/public/listing-photos/${path}`;
 
 function toast(msg, good = true) {
