@@ -6,7 +6,7 @@ async function myListingsView() {
   app.replaceChildren(h('div', { class: 'empty' }, 'جاري التحميل...'));
   try {
     const [ls, cst] = await Promise.all([rpc('my_listings'), rpc('my_contract_status').catch(() => null)]);
-    app.replaceChildren(h('h2', {}, 'عروضي'), ls.length ? contractBox(cst) : null, ...(ls.length ? ls.map(l => {
+    app.replaceChildren(h('h2', {}, 'عروضي'), ls.length ? contractBox(cst, myListingsView) : null, ...(ls.length ? ls.map(l => {
       const [cls, txt] = LSTATE[l.status] || LSTATE.pending;
       return h('div', { class: 'card pad' },
         h('div', {}, h('b', {}, l.title + ' '), h('span', { class: 'step ' + cls }, txt)),
@@ -26,13 +26,21 @@ async function myListingsView() {
 }
 
 let CUR_USER = null;
-function contractBox(st) {
+function contractBox(st, onDone) {
   if (!st) return null;
-  if (st.active) return h('div', { class: 'note', style: 'background:#dcfce7;color:#166534' }, `✅ لديك عقد وساطة ساري منذ ${fd(st.active.signed_at)} (${st.active.version_title}). يشمل كل عروضك، ولا يلزمك عقد جديد لكل عرض.`);
+  if (st.active) return h('div', { class: 'note', style: 'background:#dcfce7;color:#166534' }, `✅ وافقتَ على عقد الوساطة (${st.active.version_title}) بتاريخ ${fd(st.active.signed_at)}، وهو يشمل كل عروضك الحالية والقادمة.`);
   const c = st.current;
-  return h('div', { class: 'note' }, h('b', {}, '📄 يلزم عقد وساطة لنشر عروضك'),
-    h('div', {}, 'هو عقد واحد يشمل كل عروضك الحالية والقادمة. نزّل النموذج، اطبعه واملأه، ثم احضره موقَّعاً إلى مكتبنا ومعه نسخة من بطاقة التعريف الوطنية، وبعد إبرامه يُنشر عرضك.'),
-    c ? h('a', { class: 'btn pri sm', style: 'display:inline-block;margin-top:6px', href: contractUrl(c.file_url), target: '_blank', rel: 'noopener', download: '' }, '⬇️ تنزيل نموذج العقد (PDF)') : h('div', { class: 'muted' }, 'سيتوفر نموذج العقد قريباً.'));
+  if (!c) return h('div', { class: 'note' }, 'عقد الوساطة غير متوفر حالياً، تواصل مع الإدارة.');
+  const chk = h('input', { type: 'checkbox', disabled: true });
+  const go = h('button', { class: 'btn pri', style: 'margin-top:8px', disabled: true }, '✅ موافق');
+  const link = h('a', { class: 'btn sm', style: 'display:inline-block;margin-top:6px', href: contractUrl(c.file_url), target: '_blank', rel: 'noopener', onclick: () => { chk.disabled = false; } }, '📄 اطّلع على عقد الوساطة (PDF)');
+  chk.addEventListener('change', () => { go.disabled = !chk.checked; });
+  go.onclick = async () => { go.disabled = true; try { await rpc('accept_contract'); toast('تمت الموافقة على عقد الوساطة'); onDone && onDone(); } catch (e) { toast(e.message, false); go.disabled = false; } };
+  return h('div', { class: 'note' }, h('b', {}, '📄 عقد الوساطة'),
+    h('div', {}, 'يلزم الاطلاع على عقد الوساطة والموافقة عليه حتى يصلنا طلبك وندرس نشر عرضك. هو عقد واحد يشمل كل عروضك الحالية والقادمة.'),
+    link,
+    h('label', { style: 'font-weight:400;display:block;margin-top:8px' }, chk, ' اطّلعتُ على عقد الوساطة وأوافق على شروطه'),
+    go);
 }
 async function editListing(id) {
   try {
@@ -100,6 +108,20 @@ const keepBox = h('div');
 function drawKeep() { keepBox.replaceChildren(...keep.map((p, i) => h('div', { class: 'photos-row' }, h('span', {}, '🖼️ ' + p.label), h('button', { type: 'button', class: 'btn red sm', onclick: () => { keep.splice(i, 1); drawKeep(); } }, '✕')))); }
 drawKeep();
 
+let needAccept = false;
+const cBox = h('div');
+rpc('my_contract_status').then(st => {
+  if (!st || st.active) return;
+  needAccept = true;
+  const c = st.current;
+  if (!c) { cBox.replaceChildren(h('div', { class: 'note' }, 'عقد الوساطة غير متوفر حالياً، تواصل مع الإدارة.')); return; }
+  const chk = h('input', { type: 'checkbox', required: true, disabled: true });
+  cBox.replaceChildren(h('div', { class: 'note' }, h('b', {}, '📄 عقد الوساطة'),
+    h('div', {}, 'اطّلع على العقد أولاً (يشمل كل عروضك الحالية والقادمة، وتوافق عليه مرة واحدة)، ثم ضع العلامة. دون موافقتك لا يصلنا عرضك.'),
+    h('a', { class: 'btn sm', style: 'display:inline-block;margin-top:6px', href: contractUrl(c.file_url), target: '_blank', rel: 'noopener', onclick: () => { chk.disabled = false; } }, '📄 اطّلع على عقد الوساطة (PDF)'),
+    h('label', { style: 'font-weight:400;display:block;margin-top:8px' }, chk, ' اطّلعتُ على عقد الوساطة وأوافق على شروطه')));
+}).catch(() => {});
+
 const form = h('form', { class: 'card pad' });
 form.append(
   h('label', {}, 'نوع الشقة'), kindSel,
@@ -114,6 +136,7 @@ form.append(
   keepBox, rowsBox,
   h('button', { type: 'button', class: 'btn sm', onclick: () => rowsBox.children.length < 20 && addPhoto() }, '+ إضافة صورة'),
   h('div', { class: 'note' }, '⚠️ نحن غير مسؤولين عمّا يقوم به الزبون داخل الشقة، ولا نتولى مراقبة سلامتها أو نظافتها. عليك تنبيه الزبون بنفسك إلى طلباتك الخاصة، مثل المحافظة على سلامة الشقة ونظافتها.'),
+  cBox,
   h('label', { style: 'font-weight:400' }, agree, ' قرأت الملاحظة وأوافق عليها'),
   btn);
 
@@ -121,6 +144,7 @@ form.addEventListener('submit', async ev => {
   ev.preventDefault();
   btn.disabled = true; btn.textContent = 'جاري رفع الصور...';
   try {
+    if (needAccept) await rpc('accept_contract');
     const photos = keep.slice();
     for (const r of rowsBox.children) {
       const { sel, file } = r._get();
@@ -130,8 +154,7 @@ form.addEventListener('submit', async ev => {
       kind: kindSel.value, title: title.value, description: desc.value, owner_name: oname.value, owner_phone: ophone.value,
       address: addr.value, lat, lng, map_url: mapurl.value, price: parseInt(price.value), photos };
     if (edit) await rpc('update_my_listing', { p_id: edit.id, p: body }); else await rpc('submit_listing', { p: body });
-    let cst = null; try { cst = await rpc('my_contract_status'); } catch {}
-    form.replaceChildren(h('div', { class: 'sum' }, h('h3', {}, '✅ تم استلام عرضك'), contractBox(cst),
+    form.replaceChildren(h('div', { class: 'sum' }, h('h3', {}, '✅ تم استلام عرضك'),
       h('p', {}, '⏳ حالة العرض الآن: قيد المراجعة. سننشره بعد الموافقة عليه، وتتابع حالته وحجوزاته من «عروضي».'),
       h('button', { type: 'button', class: 'btn pri', onclick: onDone }, 'الذهاب إلى عروضي')));
   } catch (e) { toast(e.message, false); btn.disabled = false; btn.textContent = 'إرسال العرض'; }

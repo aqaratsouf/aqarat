@@ -4,3 +4,4 @@
 -- admin_cancel_contract (hides active listings), admin_sign_and_publish; admin_set_listing_status and
 -- renew_my_listing now require an active contract.
 -- 020: renew_my_listing now sets status pending (waits for admin approval); expire note text updated.
+-- 021: owner_contracts.method (paper|online), accept_contract(), trigger requiring an active contract before an owner can set a listing pending.

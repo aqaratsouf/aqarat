@@ -198,7 +198,7 @@ async function listingsView() {
       h('div', { class: 'body' },
         h('div', {}, h('b', {}, l.title + ' '), h('span', { class: 'badge ' + l.status }, ST[l.status])),
         h('div', { class: 'muted' }, KL[l.kind] + ' — ' + l.address),
-        kv([['المالك', l.owner_name], ['هاتفه', tel(l.owner_phone)], ['سعره', money(l.price)], ['سعر الزبون', money(withRate(l.price, Number(rate)))], ['الصور', l.photos.length], ['العقد', l.owner_user ? (hasContract[l.owner_user] ? `✅ ساري منذ ${fd(hasContract[l.owner_user].signed_at)}` : '⚠️ لا عقد ساري') : '—']]),
+        kv([['المالك', l.owner_name], ['هاتفه', tel(l.owner_phone)], ['سعره', money(l.price)], ['سعر الزبون', money(withRate(l.price, Number(rate)))], ['الصور', l.photos.length], ['العقد', l.owner_user ? (hasContract[l.owner_user] ? `✅ ساري منذ ${fd(hasContract[l.owner_user].signed_at)} (${hasContract[l.owner_user].method === 'online' ? 'موافقة إلكترونية' : 'ورقي'})` : '⚠️ لا عقد ساري') : '—']]),
         h('div', { style: 'display:flex;gap:6px;margin-top:8px;flex-wrap:wrap' },
           l.status !== 'active' ? (hasContract[l.owner_user] || !l.owner_user
             ? h('button', { class: 'btn pri sm', onclick: () => setStatus(l.id, 'active', 'تم النشر') }, 'نشر')
@@ -405,7 +405,7 @@ async function contractsView() {
   for (const o of d.owners || []) {
     root.append(h('div', { class: 'card pad' },
       h('div', {}, h('b', {}, (o.name || 'بدون اسم') + ' '), o.phone ? tel(o.phone) : null),
-      h('div', { class: 'muted' }, `${o.listings} عرض — ` + (o.active ? `✅ عقد ساري: ${o.active.version_title} (منذ ${fd(o.active.signed_at)})` : '⚠️ لا عقد ساري')),
+      h('div', { class: 'muted' }, `${o.listings} عرض — ` + (o.active ? `✅ عقد ساري: ${o.active.version_title} (منذ ${fd(o.active.signed_at)} — ${o.active.method === 'online' ? 'موافقة إلكترونية' : 'توقيع ورقي'})` : '⚠️ لا عقد ساري')),
       h('div', { style: 'display:flex;gap:6px;margin-top:8px;flex-wrap:wrap' },
         !o.active ? h('button', { class: 'btn pri sm', onclick: () => { if (confirm('تسجيل أن العقد (النسخة السارية) أُبرم مع ' + (o.name || 'المالك') + ' اليوم؟')) act(() => rpc('admin_sign_contract', { p_owner: o.user }), 'تم تسجيل العقد'); } }, '✅ تم إبرام العقد') : null,
         o.active ? h('button', { class: 'btn sm', onclick: () => { if (confirm('إبرام عقد جديد (النسخة السارية الآن) مع ' + (o.name || 'المالك') + '؟ يبقى القديم في السجل.')) act(() => rpc('admin_sign_contract', { p_owner: o.user }), 'تم تسجيل العقد الجديد'); } }, '➕ عقد جديد (تجديد)') : null,
@@ -413,7 +413,7 @@ async function contractsView() {
           const r = await askReason('إلغاء العقد مع هذا المالك (تُخفى عروضه المنشورة)'); if (r === null) return;
           act(() => rpc('admin_cancel_contract', { p_owner: o.user, p_reason: r }), 'أُلغي العقد وأُخفيت عروضه المنشورة'); } }, '🚫 إلغاء العقد') : null),
       (o.history || []).length ? h('details', { style: 'margin-top:6px' }, h('summary', { class: 'muted' }, 'سجل العقود'),
-        ...o.history.map(x => h('div', { class: 'muted' }, `${x.version_title} — ${fd(x.signed_at)} — ${({ active: 'ساري', superseded: 'استُبدل بعقد أحدث', cancelled: 'ملغى' })[x.status]}${x.cancel_reason ? ' (' + x.cancel_reason + ')' : ''}`))) : null));
+        ...o.history.map(x => h('div', { class: 'muted' }, `${x.version_title} — ${fd(x.signed_at)} — ${x.method === 'online' ? 'موافقة إلكترونية' : 'ورقي'} — ${({ active: 'ساري', superseded: 'استُبدل بعقد أحدث', cancelled: 'ملغى' })[x.status]}${x.cancel_reason ? ' (' + x.cancel_reason + ')' : ''}`))) : null));
   }
   return root;
 }
