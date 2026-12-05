@@ -197,3 +197,29 @@ const ownerHideMsg = (l, r, rejected) => `السلام عليكم ${l.owner_name
     document.body.append(m);
   };
 })();
+
+// ===== إشعارات «الجديد» (رقم فوق الرابط وعلى أيقونة التطبيق المثبّت) =====
+function appBadge(n) {
+  try { if (n > 0) navigator.setAppBadge && navigator.setAppBadge(n); else navigator.clearAppBadge && navigator.clearAppBadge(); } catch {}
+}
+// يقارن حالة كل عنصر بآخر ما شاهده المستخدم؛ الفرق = «جديد»
+function liveBadge({ key, fetch, id, sig, link }) {
+  const K = 'aq_seen_' + key;
+  const rd = () => { try { return JSON.parse(localStorage.getItem(K) || 'null'); } catch { return null; } };
+  const wr = v => { try { localStorage.setItem(K, JSON.stringify(v)); } catch {} };
+  const dot = h('span', { class: 'nb' }); dot.hidden = true; link.append(dot);
+  async function refresh(mark) {
+    try {
+      const items = await fetch(), cur = {};
+      items.forEach(x => { cur[id(x)] = sig(x); });
+      let seen = rd();
+      if (!seen || mark) { wr(cur); seen = cur; }
+      const n = Object.keys(cur).filter(k => seen[k] !== cur[k]).length;
+      dot.textContent = n > 99 ? '99+' : String(n); dot.hidden = !n;
+      appBadge(n);
+    } catch {}
+  }
+  refresh(); setInterval(refresh, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  return { refresh };
+}

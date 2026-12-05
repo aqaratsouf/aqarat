@@ -52,8 +52,9 @@ async function editListing(id) {
 requireAuth(app, { title: 'صاحب الشقة', sub: 'سجّل دخولك أو أنشئ حساباً لتضيف شقتك وتتابع حجوزاتها.' }, user => {
   CUR_USER = user;
   const add = () => app.replaceChildren(h('h2', {}, 'أضف شقتك للكراء'), h('div', { class: 'muted' }, 'يظهر عرضك بعد مراجعته من طرفنا.'), addView(user, myListingsView));
-  setNav([['عروضي', '#', myListingsView], ['+ إضافة عرض', '#', add], ['الرئيسية', 'index.html'], ['خروج', '#', logout]]);
-  myListingsView(); sideWorker();
+  setNav([['عروضي', '#', () => { myListingsView(); lb.refresh(true); }], ['+ إضافة عرض', '#', add], ['الرئيسية', 'index.html'], ['خروج', '#', logout]]);
+  const lb = liveBadge({ key: 'o_' + user.id, fetch: () => rpc('my_listings'), id: l => l.id, sig: l => [l.status, l.status_note || '', l.bookings.length, l.bookings.filter(b => b.paid).length].join(':'), link: $('#nav').children[0] });
+  myListingsView(); lb.refresh(true); sideWorker();
 });
 
 function addView(user, onDone, edit) {

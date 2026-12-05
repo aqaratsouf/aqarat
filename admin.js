@@ -9,6 +9,7 @@ async function refreshBadges() {
     for (const k of ['users', 'contracts']) if (!getSeen(k)) setSeen(k);
     BADGES = await rpc('admin_badges', { p_users_since: getSeen('users'), p_contracts_since: getSeen('contracts') });
     drawNav();
+    appBadge(Object.values(BADGES || {}).reduce((a, n) => a + (Number(n) || 0), 0));
   } catch {}
 }
 const ST = { new: 'جديد', confirmed: 'مؤكد', paid: 'مدفوع', cancelled: 'ملغى', pending: 'بانتظار المراجعة', active: 'منشور', hidden: 'مخفي', expired: 'منتهي (بلا طلبات)' };
