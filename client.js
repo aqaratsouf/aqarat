@@ -16,8 +16,8 @@ function renderTabs() {
 function chooseView() {
   app.replaceChildren(h('h2', {}, 'مرحباً ' + (userName(me) || '') + ' 👋'), h('div', { class: 'muted' }, 'ماذا تريد أن تكتري؟ (يُحفظ اختيارك في حسابك)'),
     h('div', { class: 'choose' },
-      h('button', { class: 'pick', onclick: () => { kind = 'furnished'; remember(kind); listView(); } }, h('span', { class: 'ic' }, '🛏️'), h('b', {}, 'شقة مجهزة'), h('span', {}, 'كراء باليوم — للعلاج والسياحة')),
-      h('button', { class: 'pick gold', onclick: () => { kind = 'unfurnished'; remember(kind); listView(); } }, h('span', { class: 'ic' }, '📅'), h('b', {}, 'شقة غير مجهزة'), h('span', {}, 'كراء بالشهر أو السنة'))));
+      h('button', { class: 'pick', onclick: () => { kind = 'furnished'; remember(kind); listView(); } }, h('span', { class: 'ic' }, '🛏️'), h('span', { class: 'tx' }, h('b', {}, 'شقة مجهزة'), h('span', { class: 's' }, 'كراء باليوم — للعلاج والسياحة'))),
+      h('button', { class: 'pick gold', onclick: () => { kind = 'unfurnished'; remember(kind); listView(); } }, h('span', { class: 'ic' }, '📅'), h('span', { class: 'tx' }, h('b', {}, 'شقة غير مجهزة'), h('span', { class: 's' }, 'كراء بالشهر أو السنة')))));
 }
 
 function listView() {
