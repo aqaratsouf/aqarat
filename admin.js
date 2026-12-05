@@ -1,4 +1,16 @@
 const TABS = { orders: 'الطلبات', listings: 'العروض', contracts: 'العقود', users: 'المستخدمون', apps: 'طلبات العمل', workers: 'العمال', settings: 'الإعدادات' };
+const TAB_ICON = { orders: '🧾', listings: '🏠', contracts: '📄', users: '👥', apps: '📝', workers: '👷', settings: '⚙️' };
+let BADGES = {};
+const seenKey = k => 'aq_seen_' + k;
+const getSeen = k => { try { return localStorage.getItem(seenKey(k)); } catch { return null; } };
+const setSeen = k => { try { localStorage.setItem(seenKey(k), new Date().toISOString()); } catch {} };
+async function refreshBadges() {
+  try {
+    for (const k of ['users', 'contracts']) if (!getSeen(k)) setSeen(k);
+    BADGES = await rpc('admin_badges', { p_users_since: getSeen('users'), p_contracts_since: getSeen('contracts') });
+    drawNav();
+  } catch {}
+}
 const ST = { new: 'جديد', confirmed: 'مؤكد', paid: 'مدفوع', cancelled: 'ملغى', pending: 'بانتظار المراجعة', active: 'منشور', hidden: 'مخفي', expired: 'منتهي (بلا طلبات)' };
 const KL = { furnished: 'مجهزة (باليوم)', unfurnished: 'غير مجهزة (بالشهر)' };
 const app = $('#app');
@@ -9,7 +21,7 @@ const kv = pairs => h('div', { class: 'kv' }, pairs.map(([k, v]) => [h('b', {}, 
 const cutFor = (o, ratePct) => Math.min(Math.floor(o.owner_total * ratePct / 100 + 0.5), o.commission);
 
 function loginView() {
-  $('#nav').replaceChildren();
+  $('#nav').replaceChildren(); $('#tabs').replaceChildren();
   const em = h('input', { type: 'email', required: true, autocomplete: 'username' });
   const pw = h('input', { type: 'password', required: true, autocomplete: 'current-password' });
   const f = h('form', { class: 'card pad', style: 'max-width:380px;margin:40px auto' },
@@ -25,18 +37,29 @@ function loginView() {
   app.replaceChildren(f);
 }
 
+function drawNav() {
+  const bar = $('#tabs'); if (!bar) return;
+  bar.replaceChildren(...Object.entries(TABS).map(([k, v]) => {
+    const n = Number(BADGES[k] || 0);
+    return h('a', { href: '#', class: 'tb' + (k === tab ? ' on' : ''), onclick: e => { e.preventDefault(); tab = k; if (k === 'users' || k === 'contracts') { setSeen(k); BADGES[k] = 0; } render(); } },
+      h('span', { class: 'ic' }, TAB_ICON[k]), h('span', { class: 'lb' }, v), n > 0 ? h('span', { class: 'bdg' }, n > 99 ? '99+' : String(n)) : null);
+  }));
+  const hd = document.querySelector('header.top'); if (hd) document.documentElement.style.setProperty('--hh', hd.offsetHeight + 'px');
+  const on = bar.querySelector('.on'); if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
 function nav() {
-  $('#nav').replaceChildren(
-    ...Object.entries(TABS).map(([k, v]) => h('a', { href: '#', style: k === tab ? 'background:#fff;color:#0f766e' : '', onclick: e => { e.preventDefault(); tab = k; render(); } }, v)),
-    h('a', { href: '#', onclick: async e => { e.preventDefault(); await sb.auth.signOut(); loginView(); } }, 'خروج'));
+  $('#nav').replaceChildren(h('a', { href: '#', class: 'out', onclick: async e => { e.preventDefault(); await sb.auth.signOut(); loginView(); } }, 'خروج'));
+  drawNav();
 }
 
 async function render() {
-  nav();
+  nav(); refreshBadges();
   app.replaceChildren(h('div', { class: 'empty' }, 'جاري التحميل...'));
   try { app.replaceChildren(await ({ orders: ordersView, listings: listingsView, contracts: contractsView, users: usersView, apps: appsView, workers: workersView, settings: settingsView })[tab]()); }
   catch (e) { app.replaceChildren(h('div', { class: 'empty' }, e.message)); }
 }
+
+setInterval(() => { if (document.visibilityState === 'visible' && $('#tabs') && $('#tabs').children.length) refreshBadges(); }, 60000);
 
 async function act(fn, msg) { try { await fn(); if (msg) toast(msg); render(); } catch (e) { toast(e.message, false); } }
 
@@ -59,11 +82,12 @@ async function ordersView() {
   const conf = orders.filter(o => o.status === 'confirmed' && o.paid);
   const waiting = orders.filter(o => o.status === 'confirmed' && !o.paid);
   const root = h('div');
-  root.append(h('div', { class: 'sum' },
-    h('div', {}, h('span', {}, 'كراءات تم استلام مبلغها'), h('span', {}, conf.length)),
-    h('div', {}, h('span', {}, 'مؤكدة وبانتظار تسليم المبلغ'), h('span', {}, waiting.length + ' (' + money(waiting.reduce((a, o) => a + o.total, 0)) + ')')),
-    h('div', {}, h('span', {}, 'إجمالي ما استلمته من الزبائن'), h('span', {}, money(conf.reduce((a, o) => a + o.total, 0)))),
-    h('div', { class: 'tot' }, h('span', {}, 'إجمالي فائدتي الصافية'), h('span', {}, money(conf.reduce((a, o) => a + o.profit, 0))))));
+  const tile = (lb, v, cls) => h('div', { class: 'tile ' + (cls || '') }, h('div', { class: 'tl' }, lb), h('div', { class: 'tv' }, v));
+  root.append(h('div', { class: 'stats' },
+    tile('كراءات استُلم مبلغها', String(conf.length)),
+    tile('بانتظار تسليم المبلغ', waiting.length + ' · ' + money(waiting.reduce((a, o) => a + o.total, 0))),
+    tile('ما استلمته من الزبائن', money(conf.reduce((a, o) => a + o.total, 0))),
+    tile('فائدتي الصافية', money(conf.reduce((a, o) => a + o.profit, 0)), 'hi')));
   root.append(h('div', { class: 'tabs' }, Object.entries({ new: 'الجديدة', confirmed: 'بانتظار المبلغ', paid: 'المستلمة', cancelled: 'الملغاة' }).map(([k, v]) =>
     h('button', { class: ofilter === k ? 'on' : '', onclick: () => { ofilter = k; render(); } }, `${v} (${orders.filter(o => bucket(o) === k).length})`))));
   const list = orders.filter(o => bucket(o) === ofilter);

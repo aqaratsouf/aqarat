@@ -5,3 +5,4 @@
 -- renew_my_listing now require an active contract.
 -- 020: renew_my_listing now sets status pending (waits for admin approval); expire note text updated.
 -- 021: owner_contracts.method (paper|online), accept_contract(), trigger requiring an active contract before an owner can set a listing pending.
+-- 022: admin_badges(p_users_since, p_contracts_since) -> counts for admin tab badges.
