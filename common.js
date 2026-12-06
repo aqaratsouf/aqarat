@@ -159,13 +159,33 @@ function showMsgs(title, items) {
 
 const workerLink = () => new URL('worker.html', location.href).href;
 const workerAppsOpen = () => rpc('worker_apps_open').catch(() => false);
-function setNav(items) {
-  $('#nav').replaceChildren(...items.map(([label, href, fn]) => h('a', { href: href || '#', onclick: fn ? (e => { e.preventDefault(); fn(); }) : null }, label)));
+// شريط التبويبات بالأيقونات (نفس تصميم لوحة الإدارة). العنصر: [نص, رابط, دالة, أيقونة]؛ «خروج» يذهب للهيدر
+function tabsBar() {
+  let bar = $('#tabs');
+  if (!bar) { bar = h('nav', { id: 'tabs', class: 'tabbar', 'aria-label': 'الأقسام' }); document.querySelector('header.top').after(bar); }
+  return bar;
 }
-// زر «طلب العمل» في شريط الأعلى بجانب الإدارة: يظهر فقط عندما يفعّله المدير
+function fixHH() { const hd = document.querySelector('header.top'); if (hd) document.documentElement.style.setProperty('--hh', hd.offsetHeight + 'px'); }
+function makeTab([label, href, fn, icon, on]) {
+  const a = h('a', { href: href || '#', class: 'tb' + (on ? ' on' : ''), onclick: fn ? (e => {
+    e.preventDefault(); a.parentNode.querySelectorAll('.tb').forEach(x => x.classList.remove('on')); a.classList.add('on'); fn();
+  }) : null }, h('span', { class: 'ic' }, icon || '•'), h('span', { class: 'lb' }, label));
+  return a;
+}
+function setNav(items) {
+  const bar = tabsBar(), nav = $('#nav');
+  const out = items.find(x => x[0] === 'خروج');
+  const tabs = items.filter(x => x !== out).map((x, i) => makeTab([...x, x[4] ?? (i === 0 && x[2] ? true : false)]));
+  bar.replaceChildren(...tabs);
+  if (nav) nav.querySelectorAll('a:not(.inst)').forEach(x => x.remove());
+  if (out && nav) nav.prepend(h('a', { href: '#', class: 'out', onclick: e => { e.preventDefault(); out[2](); } }, 'خروج'));
+  fixHH();
+  return tabs;
+}
+// زر «طلب العمل»: يظهر فقط عندما يفعّله المدير
 async function sideWorker() {
-  const nav = $('#nav');
-  if (nav && !nav.querySelector('.wk') && await workerAppsOpen()) nav.append(h('a', { class: 'wk', href: 'worker.html' }, '👷 طلب العمل'));
+  const bar = tabsBar();
+  if (!bar.querySelector('.wk') && await workerAppsOpen()) { const t = makeTab(['طلب العمل', 'worker.html', null, '👷']); t.classList.add('wk'); bar.append(t); }
 }
 
 // اسم الموقع وصورة الواجهة (يعدّلهما المدير من الإعدادات)
@@ -226,7 +246,7 @@ function liveBadge({ key, fetch, id, sig, link }) {
   const K = 'aq_seen_' + key;
   const rd = () => { try { return JSON.parse(localStorage.getItem(K) || 'null'); } catch { return null; } };
   const wr = v => { try { localStorage.setItem(K, JSON.stringify(v)); } catch {} };
-  const dot = h('span', { class: 'nb' }); dot.hidden = true; link.append(dot);
+  const dot = h('span', { class: 'bdg' }); dot.hidden = true; link.append(dot);
   async function refresh(mark) {
     try {
       const items = await fetch(), cur = {};

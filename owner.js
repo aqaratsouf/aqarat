@@ -6,7 +6,7 @@ async function myListingsView() {
   app.replaceChildren(h('div', { class: 'empty' }, 'جاري التحميل...'));
   try {
     const [ls, cst] = await Promise.all([rpc('my_listings'), rpc('my_contract_status').catch(() => null)]);
-    app.replaceChildren(h('h2', {}, 'عروضي'), ls.length ? contractBox(cst, myListingsView) : null, ...(ls.length ? ls.map(l => {
+    app.replaceChildren(h('h2', {}, 'عروضي'), ...(ls.length ? [contractBox(cst, myListingsView)] : []), ...(ls.length ? ls.map(l => {
       const [cls, txt] = LSTATE[l.status] || LSTATE.pending;
       return h('div', { class: 'card pad' },
         h('div', {}, h('b', {}, l.title + ' '), h('span', { class: 'step ' + cls }, txt)),
@@ -52,8 +52,8 @@ async function editListing(id) {
 requireAuth(app, { title: 'صاحب الشقة', sub: 'سجّل دخولك أو أنشئ حساباً لتضيف شقتك وتتابع حجوزاتها.' }, user => {
   CUR_USER = user;
   const add = () => app.replaceChildren(h('h2', {}, 'أضف شقتك للكراء'), h('div', { class: 'muted' }, 'يظهر عرضك بعد مراجعته من طرفنا.'), addView(user, myListingsView));
-  setNav([['عروضي', '#', () => { myListingsView(); lb.refresh(true); }], ['+ إضافة عرض', '#', add], ['الرئيسية', 'index.html'], ['خروج', '#', logout]]);
-  const lb = liveBadge({ key: 'o_' + user.id, fetch: () => rpc('my_listings'), id: l => l.id, sig: l => [l.status, l.status_note || '', l.bookings.length, l.bookings.filter(b => b.paid).length].join(':'), link: $('#nav').children[0] });
+  const tabs = setNav([['عروضي', '#', () => { myListingsView(); lb.refresh(true); }, '📋'], ['إضافة عرض', '#', add, '➕'], ['الرئيسية', 'index.html', null, '🌐'], ['خروج', '#', logout]]);
+  const lb = liveBadge({ key: 'o_' + user.id, fetch: () => rpc('my_listings'), id: l => l.id, sig: l => [l.status, l.status_note || '', l.bookings.length, l.bookings.filter(b => b.paid).length].join(':'), link: tabs[0] });
   myListingsView(); lb.refresh(true); sideWorker();
 });
 

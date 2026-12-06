@@ -4,7 +4,7 @@ const tel = p => h('a', { class: 'link', href: 'tel:' + p }, p);
 const kv = pairs => h('div', { class: 'kv' }, pairs.map(([k, v]) => [h('b', {}, k), h('span', {}, v)]));
 
 requireAuth(app, { title: 'صفحة العامل', sub: 'سجّل دخولك بحسابك. إن لم تكن عاملاً بعد فأنشئ حساباً وقدّم طلب العمل.' }, async user => {
-  setNav([['الرئيسية', 'index.html'], ['خروج', '#', logout]]);
+  setNav([['الرئيسية', 'index.html', null, '🌐'], ['خروج', '#', logout]]);
   let st;
   try { st = await rpc('my_worker_state'); } catch (e) { return app.replaceChildren(h('div', { class: 'empty' }, e.message)); }
   const msg = (t, d) => app.replaceChildren(h('div', { class: 'card pad auth' }, h('h2', {}, t), h('p', {}, d)));

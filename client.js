@@ -8,7 +8,7 @@ const app = $('#app');
 const remember = k => { try { localStorage.setItem('aq_kind', k); } catch {} sb.auth.updateUser({ data: { pref_kind: k } }).catch(() => {}); };
 
 function renderTabs() {
-  const t = $('#tabs'); t.replaceChildren();
+  const t = $('#ktabs'); t.replaceChildren();
   for (const k of Object.keys(KINDS))
     t.append(h('button', { class: k === kind ? 'on' : '', onclick: () => { kind = k; remember(k); renderTabs(); load(); } }, KINDS[k].tab));
 }
@@ -21,7 +21,7 @@ function chooseView() {
 }
 
 function listView() {
-  app.replaceChildren(h('div', { class: 'tabs', id: 'tabs' }), h('div', { class: 'grid', id: 'grid' }));
+  app.replaceChildren(h('div', { class: 'tabs', id: 'ktabs' }), h('div', { class: 'grid', id: 'grid' }));
   renderTabs(); load();
   }
 
@@ -50,8 +50,8 @@ async function ordersView() {
 
 requireAuth(app, { title: 'ابحث عن شقة للكراء', sub: 'سجّل دخولك أو أنشئ حساباً لتتصفح الشقق وتتابع طلباتك.' }, user => {
   me = user;
-  setNav([['الشقق', '#', () => (kind ? listView() : chooseView())], ['طلباتي', '#', () => { ordersView(); lb.refresh(true); }], ['الرئيسية', 'index.html'], ['خروج', '#', logout]]);
-  const lb = liveBadge({ key: 'c_' + user.id, fetch: () => rpc('my_orders'), id: o => o.id, sig: o => o.status + ':' + o.paid, link: $('#nav').children[1] });
+  const tabs = setNav([['الشقق', '#', () => (kind ? listView() : chooseView()), '🏠'], ['طلباتي', '#', () => { ordersView(); lb.refresh(true); }, '🧾'], ['الرئيسية', 'index.html', null, '🌐'], ['خروج', '#', logout]]);
+  const lb = liveBadge({ key: 'c_' + user.id, fetch: () => rpc('my_orders'), id: o => o.id, sig: o => o.status + ':' + o.paid, link: tabs[1] });
   let pref = (user.user_metadata || {}).pref_kind;
   try { pref = pref || localStorage.getItem('aq_kind'); } catch {}
   if (pref && KINDS[pref]) { kind = pref; listView(); } else chooseView();
