@@ -99,9 +99,20 @@ locBtn.onclick = () => {
 function addPhoto() {
   const sel = h('select', {}, LABELS.map(l => h('option', { value: l }, l)));
   const file = h('input', { type: 'file', accept: 'image/*', required: true });
-  const row = h('div', { class: 'photos-row' }, sel, file,
-    h('button', { type: 'button', class: 'btn red sm', onclick: () => row.remove() }, '✕'));
+  const bar = h('i'); const prog = h('div', { class: 'prog' }, bar); prog.hidden = true;
+  const x = h('button', { type: 'button', class: 'btn red sm', onclick: () => { if (row._path && !confirm('حذف هذه الصورة؟')) return; row.remove(); } }, '✕');
+  const row = h('div', { class: 'photos-row' }, sel, file, x, prog);
   row._get = () => ({ sel, file });
+  file.addEventListener('change', async () => {
+    row._path = null; row._busy = false; x.className = 'btn red sm'; x.textContent = '✕'; prog.hidden = true;
+    if (!file.files[0]) return;
+    row._busy = true; prog.hidden = false; bar.style.width = '0%'; bar.className = '';
+    try {
+      row._path = await uploadWithProgress('listing-photos', file.files[0], p => { bar.style.width = p + '%'; });
+      x.className = 'btn ok sm'; x.textContent = '✓'; bar.className = 'done';
+    } catch (e) { toast(e.message, false); bar.style.width = '0%'; prog.hidden = true; file.value = ''; }
+    row._busy = false;
+  });
   rowsBox.append(row);
 }
 if (!edit) addPhoto();
@@ -143,13 +154,14 @@ form.append(
 
 form.addEventListener('submit', async ev => {
   ev.preventDefault();
+  if ([...rowsBox.children].some(r => r._busy)) return toast('انتظر اكتمال رفع الصور (الشريط الأخضر)', false);
   btn.disabled = true; btn.textContent = 'جاري رفع الصور...';
   try {
     if (needAccept) await rpc('accept_contract');
     const photos = keep.slice();
     for (const r of rowsBox.children) {
       const { sel, file } = r._get();
-      photos.push({ label: sel.value, file: await uploadTo('listing-photos', file.files[0]) });
+      photos.push({ label: sel.value, file: r._path || await uploadTo('listing-photos', file.files[0]) });
     }
     const body = {
       kind: kindSel.value, title: title.value, description: desc.value, owner_name: oname.value, owner_phone: ophone.value,

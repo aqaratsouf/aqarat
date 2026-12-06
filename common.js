@@ -89,6 +89,25 @@ async function uploadTo(bucket, file) {
   if (error) throw new Error('تعذر رفع الصورة، حاول مرة أخرى');
   return path;
 }
+// رفع صورة مع شريط تقدّم حقيقي (XHR)
+async function uploadWithProgress(bucket, file, onProgress) {
+  const blob = await resizeToBlob(file);
+  const path = uuid() + '.jpg';
+  const { data: { session } } = await sb.auth.getSession();
+  await new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', `${CFG.SUPABASE_URL}/storage/v1/object/${bucket}/${path}`);
+    x.setRequestHeader('apikey', CFG.SUPABASE_KEY);
+    x.setRequestHeader('Authorization', 'Bearer ' + (session ? session.access_token : CFG.SUPABASE_KEY));
+    x.setRequestHeader('Content-Type', 'image/jpeg');
+    x.setRequestHeader('cache-control', 'max-age=31536000');
+    x.upload.onprogress = e => { if (e.lengthComputable) onProgress(Math.round(e.loaded / e.total * 100)); };
+    x.onload = () => (x.status >= 200 && x.status < 300 ? (onProgress(100), resolve()) : reject(new Error('تعذر رفع الصورة، حاول مرة أخرى')));
+    x.onerror = () => reject(new Error('تعذر رفع الصورة، تأكد من اتصالك'));
+    x.send(blob);
+  });
+  return path;
+}
 const videoUrl = path => `${CFG.SUPABASE_URL}/storage/v1/object/public/listing-videos/${path}`;
 const VIDEO_MAX_MB = 50;
 const contractUrl = u => /^https:/.test(u) ? u : u;

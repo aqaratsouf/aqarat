@@ -140,3 +140,9 @@ header.top nav a{position:relative}
 header.top nav{padding-top:8px;margin-top:-8px}
 header.top nav{padding-inline:4px}
 .inst{white-space:nowrap;flex:none}
+
+.photos-row .prog{grid-column:1/-1;height:8px;border-radius:99px;background:#e2eceb;overflow:hidden}
+.photos-row .prog[hidden]{display:none}
+.photos-row .prog i{display:block;height:100%;width:0;background:#f59e0b;border-radius:99px;transition:width .2s}
+.photos-row .prog i.done{background:#16a34a}
+.btn.ok{background:#16a34a;color:#fff}
