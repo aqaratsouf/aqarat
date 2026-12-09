@@ -1,0 +1,1 @@
+-- my_listings() now also returns description, owner_name, owner_phone, address, map_url, photos, published_at (applied in Supabase).
