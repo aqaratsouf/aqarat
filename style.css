@@ -146,3 +146,8 @@ header.top nav{padding-inline:4px}
 .photos-row .prog i{display:block;height:100%;width:0;background:#f59e0b;border-radius:99px;transition:width .2s}
 .photos-row .prog i.done{background:#16a34a}
 .btn.ok{background:#16a34a;color:#fff}
+
+.gal .ph{aspect-ratio:4/3;object-fit:cover;width:100%;border-radius:12px;background:#cfdad8;display:block;margin-top:8px}
+.gal .thumbs{display:flex;gap:6px;overflow-x:auto;margin-top:6px;scrollbar-width:none}
+.gal .thumbs img{width:64px;height:48px;object-fit:cover;border-radius:8px;flex:none;cursor:pointer;border:1px solid var(--bd)}
+.gal .ph{max-height:230px;aspect-ratio:16/10}

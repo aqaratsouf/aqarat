@@ -2,6 +2,21 @@ const app = $('#app');
 const LSTATE = { pending: ['wait', '⏳ قيد المراجعة'], active: ['done', '✅ منشور للزبائن'], hidden: ['no', '⏸️ مخفي حالياً'], expired: ['no', '⌛ انتهت مدته (لا طلبات)'] };
 const KLB = { furnished: 'مجهزة (باليوم)', unfurnished: 'غير مجهزة (بالشهر)' };
 
+function listingDetails(l) {
+  const ph = l.photos || [];
+  const main = h('img', { class: 'ph', alt: l.title, src: ph[0] ? photoUrl(ph[0].file) : '' });
+  const cap = h('div', { class: 'muted', style: 'text-align:center' }, ph[0] ? ph[0].label : '');
+  const thumbs = h('div', { class: 'thumbs' }, ph.map(p => h('img', { src: photoUrl(p.file), alt: p.label, loading: 'lazy', onclick: () => { main.src = photoUrl(p.file); cap.textContent = p.label; } })));
+  const row = (k, v) => v ? h('div', {}, h('span', {}, k), h('span', {}, v)) : null;
+  return h('div', {},
+    ph.length ? h('div', { class: 'gal' }, main, cap, ph.length > 1 ? thumbs : null) : h('div', { class: 'muted' }, 'لا صور لهذا العرض'),
+    h('div', { class: 'sum' },
+      row('العنوان', l.address), row('اسمك', l.owner_name), row('هاتفك', l.owner_phone),
+      l.map_url ? h('div', {}, h('span', {}, 'الموقع'), h('a', { class: 'link', href: l.map_url, target: '_blank', rel: 'noopener' }, '📍 فتح في الخرائط')) : null,
+      row('تاريخ النشر', l.published_at ? fd(l.published_at) : ''), row('أُرسل بتاريخ', fd(l.created_at))),
+    l.description ? h('details', {}, h('summary', {}, 'وصف الشقة'), h('p', { style: 'white-space:pre-wrap;margin:6px 0' }, l.description)) : null);
+}
+
 async function myListingsView() {
   app.replaceChildren(h('div', { class: 'empty' }, 'جاري التحميل...'));
   try {
@@ -11,6 +26,7 @@ async function myListingsView() {
       return h('div', { class: 'card pad' },
         h('div', {}, h('b', {}, l.title + ' '), h('span', { class: 'step ' + cls }, txt)),
         h('div', { class: 'muted' }, KLB[l.kind] + ' — سعرك: ' + money(l.price)),
+        listingDetails(l),
         l.status_note ? h('div', { class: 'note' }, 'ملاحظة الإدارة: ' + l.status_note) : null,
         l.status === 'expired' ? h('button', { class: 'btn pri sm', style: 'margin-inline-end:6px', onclick: async () => { try { await rpc('renew_my_listing', { p_id: l.id }); toast('أُرسل طلب التجديد، وينتظر موافقة الإدارة'); myListingsView(); } catch (e) { toast(e.message, false); } } }, '🔄 تجديد العرض (بانتظار الموافقة)') : null,
         l.status !== 'active' ? h('button', { class: 'btn sm', onclick: () => editListing(l.id) }, '✏️ تعديل وإعادة الإرسال') : null,
@@ -26,6 +42,7 @@ async function myListingsView() {
 }
 
 let CUR_USER = null;
+const contractDl = (c, chk) => h('a', { class: 'btn sm', style: 'display:inline-block;margin-top:6px;margin-inline-start:6px', href: contractUrl(c.file_url), download: 'عقد-وساطة-عقارات-سوف.pdf', onclick: () => { if (chk) chk.disabled = false; } }, '⬇️ تنزيل العقد (PDF) للقراءة أو الطباعة');
 function contractBox(st, onDone) {
   if (!st) return null;
   if (st.active) return h('div', { class: 'note', style: 'background:#dcfce7;color:#166534' }, `✅ وافقتَ على عقد الوساطة (${st.active.version_title}) بتاريخ ${fd(st.active.signed_at)}، وهو يشمل كل عروضك الحالية والقادمة.`);
@@ -34,11 +51,12 @@ function contractBox(st, onDone) {
   const chk = h('input', { type: 'checkbox', disabled: true });
   const go = h('button', { class: 'btn pri', style: 'margin-top:8px', disabled: true }, '✅ موافق');
   const link = h('a', { class: 'btn sm', style: 'display:inline-block;margin-top:6px', href: contractUrl(c.file_url), target: '_blank', rel: 'noopener', onclick: () => { chk.disabled = false; } }, '📄 اطّلع على عقد الوساطة (PDF)');
+  const dl = contractDl(c, chk);
   chk.addEventListener('change', () => { go.disabled = !chk.checked; });
   go.onclick = async () => { go.disabled = true; try { await rpc('accept_contract'); toast('تمت الموافقة على عقد الوساطة'); onDone && onDone(); } catch (e) { toast(e.message, false); go.disabled = false; } };
   return h('div', { class: 'note' }, h('b', {}, '📄 عقد الوساطة'),
     h('div', {}, 'يلزم الاطلاع على عقد الوساطة والموافقة عليه حتى يصلنا طلبك وندرس نشر عرضك. هو عقد واحد يشمل كل عروضك الحالية والقادمة.'),
-    link,
+    link, dl,
     h('label', { style: 'font-weight:400;display:block;margin-top:8px' }, chk, ' اطّلعتُ على عقد الوساطة وأوافق على شروطه'),
     go);
 }
@@ -131,6 +149,7 @@ rpc('my_contract_status').then(st => {
   cBox.replaceChildren(h('div', { class: 'note' }, h('b', {}, '📄 عقد الوساطة'),
     h('div', {}, 'اطّلع على العقد أولاً (يشمل كل عروضك الحالية والقادمة، وتوافق عليه مرة واحدة)، ثم ضع العلامة. دون موافقتك لا يصلنا عرضك.'),
     h('a', { class: 'btn sm', style: 'display:inline-block;margin-top:6px', href: contractUrl(c.file_url), target: '_blank', rel: 'noopener', onclick: () => { chk.disabled = false; } }, '📄 اطّلع على عقد الوساطة (PDF)'),
+    contractDl(c, chk),
     h('label', { style: 'font-weight:400;display:block;margin-top:8px' }, chk, ' اطّلعتُ على عقد الوساطة وأوافق على شروطه')));
 }).catch(() => {});
 
