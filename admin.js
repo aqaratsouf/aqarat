@@ -282,12 +282,13 @@ async function usersView() {
             } catch (e) { det.firstChild.textContent = e.message; }
           } }, 'التفاصيل'),
           ' ',
-          h('button', { class: 'btn sm ' + (u.banned ? 'pri' : 'red'), onclick: () => confirm(u.banned ? 'فك الحظر عن هذا الشخص؟' : 'حظر هذا الشخص؟ لن يستطيع الحجز أو إضافة عروض (حتى برقم هاتفه)، وتختفي عروضه من الموقع حتى فك الحظر.') && act(() => rpc('admin_set_ban', { p_user: u.user_id, p_ban: !u.banned, p_phone: u.phone || null }), u.banned ? 'تم فك الحظر' : 'تم الحظر') }, u.banned ? 'فك الحظر' : '🚫 حظر'))));
+          h('button', { class: 'btn sm ' + (u.banned ? 'pri' : 'red'), onclick: () => confirm(u.banned ? 'فك الحظر عن هذا الشخص؟' : 'حظر هذا الشخص؟ لن يستطيع الحجز أو إضافة عروض (حتى برقم هاتفه)، وتختفي عروضه من الموقع حتى فك الحظر.') && act(() => rpc('admin_set_ban', { p_user: u.user_id, p_ban: !u.banned, p_phone: u.phone || null }), u.banned ? 'تم فك الحظر' : 'تم الحظر') }, u.banned ? 'فك الحظر' : '🚫 حظر'),
+          u.user_id && !u.banned ? h('button', { class: 'btn sm', style: 'margin-inline-start:6px;background:#fee2e2;color:#991b1b', onclick: () => confirm('حذف هذا الحساب من المنصة؟\nسيخرج ولا يعود إلا بإعادة التسجيل (يمكنه استعمال نفس البريد).\nتُخفى عروضه، وتبقى طلباته ومعاملاته في السجل.\nللمنع من إعادة التسجيل استعمل «حظر» بدل الحذف.') && act(() => rpc('admin_delete_user', { p_user: u.user_id }), 'تم حذف الحساب') }, '🗑️ حذف') : null)));
       body.append(det);
     }
   };
   q.oninput = draw; draw();
-  root.append(h('div', { class: 'note' }, `عدد المسجّلين: ${us.length}. ملاحظة: حظر العامل يوقف حسابه، وعند فك الحظر فعّله من تبويب «العمال».`), q,
+  root.append(h('div', { class: 'note' }, `عدد المسجّلين: ${us.length}. «حظر»: يبقى الحساب ويُمنع صاحبه (ولا يستطيع إعادة التسجيل بنفس البريد أو الهاتف). «حذف»: يخرج من المنصة ويمكنه إعادة التسجيل. عند فك حظر عامل فعّله من تبويب «العمال».`), q,
     h('div', { style: 'overflow-x:auto' }, h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ['الاسم واللقب', 'الهاتف', 'البريد', 'الوضعية', 'إجراءات'].map(x => h('th', {}, x)))), body)));
   return root;
 }

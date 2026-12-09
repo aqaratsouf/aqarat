@@ -1,0 +1,1 @@
+-- admin_delete_user(p_user): hides listings, deactivates worker, deletes auth user (refuses admins and banned). Applied in Supabase.
