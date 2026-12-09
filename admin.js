@@ -195,6 +195,7 @@ function listingOwnerMsg(l) {
 }
 async function listingsView() {
   const [ls, rate, ct] = await Promise.all([ok(sb.from('listings').select('*').order('id', { ascending: false })), rpc('get_rate'), rpc('admin_contracts')]);
+  const cReq = ((await ok(sb.from('settings').select('contract_required').eq('id', 1)))[0] || {}).contract_required !== false;
   const hasContract = {}; (ct.owners || []).forEach(o => { if (o.active) hasContract[o.user] = o.active; });
   const setStatus = (id, status, msg) => act(() => rpc('admin_set_listing_status', { p_listing: id, p_status: status }), msg);
   const hide = async (l, rejected) => {
@@ -223,9 +224,9 @@ async function listingsView() {
       h('div', { class: 'body' },
         h('div', {}, h('b', {}, l.title + ' '), h('span', { class: 'badge ' + l.status }, ST[l.status])),
         h('div', { class: 'muted' }, KL[l.kind] + ' — ' + l.address),
-        kv([['المالك', l.owner_name], ['هاتفه', tel(l.owner_phone)], ['سعره', money(l.price)], ['سعر الزبون', money(withRate(l.price, Number(rate)))], ['الصور', l.photos.length], ['العقد', l.owner_user ? (hasContract[l.owner_user] ? `✅ ساري منذ ${fd(hasContract[l.owner_user].signed_at)} (${hasContract[l.owner_user].method === 'online' ? 'موافقة إلكترونية' : 'ورقي'})` : '⚠️ لا عقد ساري') : '—']]),
+        kv([['المالك', l.owner_name], ['هاتفه', tel(l.owner_phone)], ['سعره', money(l.price)], ['سعر الزبون', money(withRate(l.price, Number(rate)))], ['الصور', l.photos.length], ['العقد', l.owner_user ? (hasContract[l.owner_user] ? `✅ ساري منذ ${fd(hasContract[l.owner_user].signed_at)} (${hasContract[l.owner_user].method === 'online' ? 'موافقة إلكترونية' : 'ورقي'})` : (l.status === 'active' ? '⚠️ نُشر بدون إبرام عقد' : '⚠️ لا عقد ساري')) : '—']]),
         h('div', { style: 'display:flex;gap:6px;margin-top:8px;flex-wrap:wrap' },
-          l.status !== 'active' ? (hasContract[l.owner_user] || !l.owner_user
+          l.status !== 'active' ? (hasContract[l.owner_user] || !l.owner_user || !cReq
             ? h('button', { class: 'btn pri sm', onclick: () => setStatus(l.id, 'active', 'تم النشر') }, 'نشر')
             : h('button', { class: 'btn pri sm', onclick: () => { if (confirm(`تأكيد: تم إبرام العقد مع ${l.owner_name} (النسخة الحالية، تاريخ اليوم) وتريد نشر العرض؟`)) act(() => rpc('admin_sign_and_publish', { p_listing: l.id }), 'تم تسجيل العقد ونشر العرض'); } }, '✅ تم إبرام العقد ونشر')) : null,
           l.status === 'active' ? h('button', { class: 'btn sm', onclick: () => hide(l, false) }, 'إخفاء') : null,
@@ -466,6 +467,13 @@ async function settingsView() {
         try { const n = await rpc('admin_expire_now'); toast(n ? `أُخفي ${n} عرض` : 'لا توجد عروض منتهية الآن'); } catch (e) { toast(e.message, false); }
       } }, 'فحص الآن')));
   fx.onsubmit = e => { e.preventDefault(); act(() => ok(sb.from('settings').update({ auto_expire: exOn.checked, expire_days: Math.min(365, Math.max(7, +exDays.value || 30)) }).eq('id', 1)), 'تم الحفظ'); };
+  const cr = (await ok(sb.from('settings').select('contract_required').eq('id', 1)))[0] || {};
+  const crOn = h('input', { type: 'checkbox', checked: cr.contract_required !== false });
+  const fc = h('form', { class: 'card pad' }, h('h3', {}, '📄 عقد الوساطة لأصحاب الشقق'),
+    h('div', { class: 'muted' }, 'عند التفعيل يظهر العقد لصاحب الشقة ويلزمه الاطلاع عليه والموافقة قبل إرسال عرضه. عند الإيقاف لا يظهر له العقد ولا يُشترط، وينتظر موافقتك على النشر فقط، وتبقى تراه في بطاقة العرض «نُشر بدون إبرام عقد».'),
+    h('label', { style: 'font-weight:400;margin-top:8px' }, crOn, ' إلزام أصحاب الشقق بعقد الوساطة'),
+    h('button', { class: 'btn pri', style: 'margin-top:10px' }, 'حفظ'));
+  fc.onsubmit = e => { e.preventDefault(); act(() => ok(sb.from('settings').update({ contract_required: crOn.checked }).eq('id', 1)), crOn.checked ? 'العقد مُلزِم الآن' : 'العقد غير مطلوب الآن'); };
   const o = h('input', { type: 'password', required: true, autocomplete: 'current-password' });
   const n = h('input', { type: 'password', required: true, minlength: 8, autocomplete: 'new-password' });
   const f2 = h('form', { class: 'card pad' }, h('h3', {}, 'تغيير كلمة المرور'),
@@ -527,7 +535,7 @@ async function settingsView() {
     await ok(sb.from('settings').update(upd).eq('id', 1));
   }, 'تم حفظ هوية الموقع'); };
   const f4 = await appsSwitch();
-  return h('div', {}, f5, f4, f1, fx, f3, f2);
+  return h('div', {}, f5, f4, f1, fc, fx, f3, f2);
 }
 
 async function boot() {

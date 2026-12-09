@@ -45,6 +45,7 @@ let CUR_USER = null;
 const contractDl = (c, chk) => h('a', { class: 'btn sm', style: 'display:inline-block;margin-top:6px;margin-inline-start:6px', href: contractUrl(c.file_url), download: 'عقد-وساطة-عقارات-سوف.pdf', onclick: () => { if (chk) chk.disabled = false; } }, '⬇️ تنزيل العقد (PDF) للقراءة أو الطباعة');
 function contractBox(st, onDone) {
   if (!st) return null;
+  if (st.required === false && !st.active) return null;
   if (st.active) return h('div', { class: 'note', style: 'background:#dcfce7;color:#166534' }, `✅ وافقتَ على عقد الوساطة (${st.active.version_title}) بتاريخ ${fd(st.active.signed_at)}، وهو يشمل كل عروضك الحالية والقادمة.`);
   const c = st.current;
   if (!c) return h('div', { class: 'note' }, 'عقد الوساطة غير متوفر حالياً، تواصل مع الإدارة.');
@@ -141,7 +142,7 @@ drawKeep();
 let needAccept = false;
 const cBox = h('div');
 rpc('my_contract_status').then(st => {
-  if (!st || st.active) return;
+  if (!st || st.active || st.required === false) return;
   needAccept = true;
   const c = st.current;
   if (!c) { cBox.replaceChildren(h('div', { class: 'note' }, 'عقد الوساطة غير متوفر حالياً، تواصل مع الإدارة.')); return; }
@@ -166,7 +167,7 @@ form.append(
   h('div', { class: 'muted' }, 'أضف صوراً للغرف والمطبخ والحمام (صورة واحدة على الأقل، حتى 20).'),
   keepBox, rowsBox,
   h('button', { type: 'button', class: 'btn sm', onclick: () => rowsBox.children.length < 20 && addPhoto() }, '+ إضافة صورة'),
-  h('div', { class: 'note' }, '⚠️ نحن غير مسؤولين عمّا يقوم به الزبون داخل الشقة، ولا نتولى مراقبة سلامتها أو نظافتها. عليك تنبيه الزبون بنفسك إلى طلباتك الخاصة، مثل المحافظة على سلامة الشقة ونظافتها.'),
+  h('div', { class: 'note' }, '⚠️ نحن غير مسؤولين عمّا يقوم به الزبون داخل الشقة، ولا نتولى مراقبة سلامتها أو نظافتها. عليك تنبيه الزبون بنفسك إلى طلباتك الخاصة، مثل المحافظة على سلامة الشقة ونظافتها. كما أننا غير مسؤولين عن إبرام عقود الكراء بين الزبون وصاحب الشقة، ولا عن تسليم مبلغ الكراء، فأنت تستلمه من الزبون مباشرة.'),
   cBox,
   h('label', { style: 'font-weight:400' }, agree, ' قرأت الملاحظة وأوافق عليها'),
   btn);

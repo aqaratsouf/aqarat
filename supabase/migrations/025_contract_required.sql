@@ -1,0 +1,1 @@
+-- settings.contract_required (default true); trigger _listing_requires_contract honours it; my_contract_status returns 'required'. Applied in Supabase.
