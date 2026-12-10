@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=1796848546">
+<link rel="stylesheet" href="style.css?v=1796888168">
 <meta property="og:type" content="website">
 <meta property="og:title" content="عقارات سوف — كراء الشقق بالوادي">
 <meta property="og:description" content="ابحث، اعرض، واستأجر بسهولة — شقق مجهزة باليوم وغير مجهزة بالشهر في مدينة الوادي.">
@@ -19,18 +19,31 @@
 <title>عقارات سوف — كراء الشقق بالوادي</title>
 </head>
 <body>
-<header class="top"><h1>🏠 <span class="sn">عقارات سوف</span></h1><nav id="nav"></nav></header>
-<main>
-  <img class="banner" id="banner" src="banner.jpg" alt="عقارات سوف — ابحث، اعرض، واستأجر بسهولة">
+<header class="top"><h1><span class="sn">عقارات سوف</span></h1><nav id="nav"></nav></header>
+<main class="home">
+  <div class="hero"><img class="banner" id="banner" src="banner.jpg" alt="عقارات سوف — ابحث، اعرض، واستأجر بسهولة"></div>
+  <div class="quick">
+    <a href="owner.html"><span class="qi">➕</span><b>أضف عرضك</b></a>
+    <a href="owner.html"><span class="qi">📋</span><b>عروضي</b></a>
+    <a href="client.html"><span class="qi">🧾</span><b>طلباتي</b></a>
+    <a href="worker.html" id="qwork" hidden><span class="qi">👷</span><b>طلب العمل</b></a>
+  </div>
   <div class="choose">
     <a class="pick" href="client.html"><span class="ic">🔑</span><span class="tx"><b>أبحث عن شقة للكراء</b><span class="s">شقق مجهزة باليوم أو غير مجهزة بالشهر</span></span></a>
     <a class="pick gold" href="owner.html"><span class="ic">🏢</span><span class="tx"><b>أملك شقة وأريد عرضها للكراء</b><span class="s">أضف شقتك وتابع حجوزاتها</span></span></a>
   </div>
+  <h2 class="sec">لماذا عقارات سوف؟</h2>
+  <div class="feat">
+    <div><span>📍</span><b>تغطية شاملة</b><small>لمدينة الوادي</small></div>
+    <div><span>🛡️</span><b>معاملات آمنة</b><small>وموثوقة</small></div>
+    <div><span>👍</span><b>سهولة</b><small>في البحث والعرض</small></div>
+    <div><span>🤝</span><b>تواصل مباشر</b><small>بين المالك والمستأجر</small></div>
+  </div>
 </main>
 <footer>© <span class="sn">عقارات سوف</span> — منصة عقارية مخصصة لمدينة الوادي (واد سوف)</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=1796848546"></script>
-<script src="common.js?v=1796848546"></script>
-<script>setNav([['الرئيسية', '#', null, '🏠', true], ['أبحث عن شقة', 'client.html', null, '🔑'], ['أملك شقة', 'owner.html', null, '🏢'], ['الإدارة', 'admin.html', null, '🔐']]); sideWorker();</script>
+<script src="config.js?v=1796888168"></script>
+<script src="common.js?v=1796888168"></script>
+<script>setNav([['الرئيسية', '#', null, '🏠', true], ['أبحث عن شقة', 'client.html', null, '🔑'], ['أملك شقة', 'owner.html', null, '🏢'], ['الإدارة', 'admin.html', null, '🔐']]); sideWorker(); workerAppsOpen().then(o => { if (o) $('#qwork').hidden = false; });</script>
 </body>
 </html>

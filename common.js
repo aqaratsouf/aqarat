@@ -160,6 +160,7 @@ function showMsgs(title, items) {
 const workerLink = () => new URL('worker.html', location.href).href;
 const workerAppsOpen = () => rpc('worker_apps_open').catch(() => false);
 // شريط التبويبات بالأيقونات (نفس تصميم لوحة الإدارة). العنصر: [نص, رابط, دالة, أيقونة]؛ «خروج» يذهب للهيدر
+if (!/admin/.test(location.pathname)) document.body.classList.add('pub');
 function tabsBar() {
   let bar = $('#tabs');
   if (!bar) { bar = h('nav', { id: 'tabs', class: 'tabbar', 'aria-label': 'الأقسام' }); document.querySelector('header.top').after(bar); }
