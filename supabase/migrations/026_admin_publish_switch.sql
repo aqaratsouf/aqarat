@@ -1,0 +1,1 @@
+-- admin_set_listing_status now enforces contract only when settings.contract_required. Applied in Supabase.

@@ -224,10 +224,10 @@ async function listingsView() {
       h('div', { class: 'body' },
         h('div', {}, h('b', {}, l.title + ' '), h('span', { class: 'badge ' + l.status }, ST[l.status])),
         h('div', { class: 'muted' }, KL[l.kind] + ' — ' + l.address),
-        kv([['المالك', l.owner_name], ['هاتفه', tel(l.owner_phone)], ['سعره', money(l.price)], ['سعر الزبون', money(withRate(l.price, Number(rate)))], ['الصور', l.photos.length], ['العقد', l.owner_user ? (hasContract[l.owner_user] ? `✅ ساري منذ ${fd(hasContract[l.owner_user].signed_at)} (${hasContract[l.owner_user].method === 'online' ? 'موافقة إلكترونية' : 'ورقي'})` : (l.status === 'active' ? '⚠️ نُشر بدون إبرام عقد' : '⚠️ لا عقد ساري')) : '—']]),
+        kv([['المالك', l.owner_name], ['هاتفه', tel(l.owner_phone)], ['سعره', money(l.price)], ['سعر الزبون', money(withRate(l.price, Number(rate)))], ['الصور', l.photos.length], ['العقد', l.owner_user ? (hasContract[l.owner_user] ? `✅ ساري منذ ${fd(hasContract[l.owner_user].signed_at)} (${hasContract[l.owner_user].method === 'online' ? 'موافقة إلكترونية' : 'ورقي'})` : (l.status === 'active' ? '⚠️ نُشر بدون إبرام عقد وساطة' : (cReq ? '⚠️ لا عقد ساري' : '⚠️ لم يُبرم عقد وساطة (غير مطلوب حالياً)'))) : '—']]),
         h('div', { style: 'display:flex;gap:6px;margin-top:8px;flex-wrap:wrap' },
           l.status !== 'active' ? (hasContract[l.owner_user] || !l.owner_user || !cReq
-            ? h('button', { class: 'btn pri sm', onclick: () => setStatus(l.id, 'active', 'تم النشر') }, 'نشر')
+            ? h('button', { class: 'btn pri sm', onclick: () => setStatus(l.id, 'active', l.owner_user && !hasContract[l.owner_user] ? '✅ تم النشر — ملاحظة: نُشر هذا العرض دون إبرام أي عقد وساطة' : 'تم النشر') }, l.owner_user && !hasContract[l.owner_user] ? 'نشر (بدون عقد)' : 'نشر')
             : h('button', { class: 'btn pri sm', onclick: () => { if (confirm(`تأكيد: تم إبرام العقد مع ${l.owner_name} (النسخة الحالية، تاريخ اليوم) وتريد نشر العرض؟`)) act(() => rpc('admin_sign_and_publish', { p_listing: l.id }), 'تم تسجيل العقد ونشر العرض'); } }, '✅ تم إبرام العقد ونشر')) : null,
           l.status === 'active' ? h('button', { class: 'btn sm', onclick: () => hide(l, false) }, 'إخفاء') : null,
           l.status === 'expired' ? h('button', { class: 'btn sm', onclick: () => showMsgs('أبلغ صاحب الشقة', [['💬 أبلغ صاحب الشقة', wa(l.owner_phone, `مرحباً ${l.owner_name}،\nعرضك «${l.title}» أُخفي تلقائياً لانتهاء مدته دون أي طلب من زبون.\nيمكنك تجديده بنفسك من حسابك: «عروضي» ثم «🔄 تجديد العرض».`)]]) }, '💬 أبلغ المالك') : null,
