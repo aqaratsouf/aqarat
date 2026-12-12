@@ -28,6 +28,22 @@ function listView() {
 const STEP = o => o.status === 'cancelled' ? ['no', '❌ تم إلغاء الطلب']
   : o.paid ? ['done', '💰 تم تسليم المبلغ للوسيط أو العامل']
   : o.status === 'confirmed' ? ['go', '✅ تمت الموافقة — بانتظار تسليم المبلغ'] : ['wait', '⏳ طلبك قيد الانتظار (بانتظار التأكيد)'];
+async function resendOrder(o) {
+  if (!confirm('إعادة إرسال هذا الطلب بنفس البيانات؟')) return;
+  try { await rpc('resend_my_order', { p_order: o.id }); toast('تمت إعادة إرسال طلبك ✅'); ordersView(); } catch (e) { toast(e.message, false); }
+}
+async function deleteOrder(o) {
+  if (!confirm('حذف هذا الطلب من قائمتك؟')) return;
+  try { await rpc('delete_my_order', { p_order: o.id }); toast('تم حذف الطلب'); ordersView(); } catch (e) { toast(e.message, false); }
+}
+async function editOrder(o) {
+  try {
+    const l = (await rpc('public_listings', { p_kind: o.kind })).find(x => x.id === o.listing_id);
+    if (!l) return toast('هذا العرض لم يعد متاحاً', false);
+    openListing(l, o);
+  } catch (e) { toast(e.message, false); }
+}
+
 async function ordersView() {
   app.replaceChildren(h('div', { class: 'empty' }, 'جاري التحميل...'));
   try {
@@ -40,6 +56,10 @@ async function ordersView() {
         h('div', {}, period(o) + ' — ' + o.units + ' ' + unitWord(o)),
         h('div', {}, 'المبلغ الإجمالي: ', h('b', {}, money(o.total))),
         o.status === 'cancelled' && o.cancel_reason ? h('div', { class: 'note' }, 'سبب الإلغاء: ' + o.cancel_reason) : null,
+        o.status === 'cancelled' ? h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-top:10px' },
+          h('button', { class: 'btn pri sm', onclick: () => resendOrder(o) }, '🔄 إعادة إرسال'),
+          h('button', { class: 'btn sm', onclick: () => editOrder(o) }, '✏️ تعديل'),
+          h('button', { class: 'btn red sm', onclick: () => deleteOrder(o) }, '🗑️ حذف')) : null,
         o.status === 'confirmed' && !o.paid ? h('div', { class: 'note' }, 'عليك الآن تسليم المبلغ الإجمالي للوسيط. بعد استلامه تظهر لك هنا بيانات صاحب الشقة ورابط موقع الشقة، ونرسلها لك أيضاً عبر واتساب.') : null,
         o.paid ? h('div', { class: 'sum' }, h('div', {}, h('span', {}, 'صاحب الشقة'), h('span', {}, o.owner_name)),
           h('div', {}, h('span', {}, 'هاتفه'), h('a', { class: 'link', href: 'tel:' + o.owner_phone }, o.owner_phone)),
@@ -77,7 +97,7 @@ async function load() {
   } catch (e) { g.replaceChildren(h('div', { class: 'empty' }, e.message)); }
 }
 
-function openListing(l) {
+function openListing(l, pre) {
   const K = KINDS[l.kind];
   const main = h('img', { class: 'main', alt: '' });
   const cap = h('div', { class: 'muted' });
@@ -159,6 +179,14 @@ function openListing(l) {
     h('div', { class: 'note' }, '⚠️ عليك الحفاظ على سلامة ونظافة الشقة وتجهيزاتها. نحن غير مسؤولين عمّا يترتب بينك وبين صاحب الشقة.'),
     h('label', { style: 'font-weight:400' }, agree, ' قرأت الملاحظة وأوافق عليها'),
     btn);
+  if (pre) {
+    name.value = pre.client_name || name.value; tel.value = pre.client_phone || '';
+    if (pre.start_date >= today) d1.value = pre.start_date;
+    if (furn && pre.end_date > d1.value && d1.value) d2.value = pre.end_date;
+    if (!furn) units.value = pre.units;
+    (pre.companions || []).forEach(k => { addComp(); const c = comps.lastChild; c.querySelector('[data-f=name]').value = k.name; c.querySelector('[data-f=surname]').value = k.surname; c.querySelector('[data-f=relation]').value = k.relation; });
+    form.prepend(h('div', { class: 'note' }, '✏️ عدّل بيانات طلبك ثم أعد إرساله. سيُحذف الطلب الملغى القديم تلقائياً.'));
+  }
   upd();
 
   form.addEventListener('submit', async ev => {
@@ -171,6 +199,7 @@ function openListing(l) {
       });
       const res = await rpc('create_order', { p: {
         listing_id: l.id, start_date: d1.value, end_date: furn ? d2.value : undefined, units: furn ? undefined : parseInt(units.value), client_name: name.value, client_phone: tel.value, companions } });
+      if (pre) rpc('delete_my_order', { p_order: pre.id }).catch(() => {});
       form.replaceChildren(h('div', { class: 'sum' },
         h('h3', {}, '✅ تم استلام طلبك رقم ' + res.id),
         h('p', {}, 'من ' + fd(res.start_date) + ' إلى ' + fd(res.end_date)),

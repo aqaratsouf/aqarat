@@ -1,0 +1,1 @@
+-- orders.client_hidden; my_orders() returns listing_id/client_name/client_phone/companions and hides client_hidden; delete_my_order, resend_my_order. Applied in Supabase.
