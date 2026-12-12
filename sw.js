@@ -9,7 +9,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json(); } catch {}
   e.waitUntil(self.registration.showNotification(d.title || 'عقارات سوف', {
-    body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag, dir: 'rtl', lang: 'ar', data: { url: d.url || '/' } }));
+    body: d.body || '', icon: 'icon-192.png', badge: 'badge-96.png', tag: d.tag, dir: 'rtl', lang: 'ar', data: { url: d.url || '/' } }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
