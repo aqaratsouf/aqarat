@@ -54,7 +54,7 @@ function nav() {
 }
 
 async function render() {
-  nav(); refreshBadges();
+  nav(); refreshBadges(); if (!window._pp) { window._pp = 1; pushPrompt(app); }
   app.replaceChildren(h('div', { class: 'empty' }, 'جاري التحميل...'));
   try { app.replaceChildren(await ({ orders: ordersView, listings: listingsView, contracts: contractsView, users: usersView, apps: appsView, workers: workersView, settings: settingsView })[tab]()); }
   catch (e) { app.replaceChildren(h('div', { class: 'empty' }, e.message)); }

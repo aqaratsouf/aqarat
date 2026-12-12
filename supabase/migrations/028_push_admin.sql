@@ -1,0 +1,1 @@
+-- push to admins: trg_push_new_order, trg_push_admin_user (auth.users), trg_push_admin_listing (pending); edge fn supports audience=admins. Applied in Supabase.

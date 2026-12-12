@@ -285,7 +285,7 @@ async function pushPrompt(where) {
   try { if (localStorage.getItem('aq_push_no') === '1') return; } catch {}
   const btn = h('button', { class: 'btn pri sm' }, '🔔 تفعيل');
   const no = h('button', { class: 'btn sm', style: 'margin-inline-start:6px' }, 'لاحقاً');
-  const box = h('div', { class: 'note push' }, h('b', {}, '🔔 اشعارات العروض الجديدة'), h('div', { class: 'muted' }, 'يصلك إشعار على هاتفك فور نشر شقة جديدة للكراء.'), h('div', { style: 'margin-top:8px' }, btn, no));
+  const box = h('div', { class: 'note push' }, h('b', {}, location.pathname.includes('admin') ? '🔔 إشعارات الإدارة' : '🔔 إشعارات العروض الجديدة'), h('div', { class: 'muted' }, location.pathname.includes('admin') ? 'يصلك إشعار على هاتفك عند: طلب زبون جديد، مستخدم جديد، أو عرض بانتظار النشر.' : 'يصلك إشعار على هاتفك فور نشر شقة جديدة للكراء.'), h('div', { style: 'margin-top:8px' }, btn, no));
   btn.onclick = async () => { try { await pushSubscribe(); box.remove(); toast('تم تفعيل الإشعارات ✅'); } catch (e) { toast(e.message, false); } };
   no.onclick = () => { try { localStorage.setItem('aq_push_no', '1'); } catch {} box.remove(); };
   where.before(box);
