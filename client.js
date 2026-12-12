@@ -28,6 +28,31 @@ function listView() {
 const STEP = o => o.status === 'cancelled' ? ['no', '❌ تم إلغاء الطلب']
   : o.paid ? ['done', '💰 تم تسليم المبلغ للوسيط أو العامل']
   : o.status === 'confirmed' ? ['go', '✅ تمت الموافقة — بانتظار تسليم المبلغ'] : ['wait', '⏳ طلبك قيد الانتظار (بانتظار التأكيد)'];
+async function showOrderListing(o) {
+  try {
+    const l = await rpc('my_order_listing', { p_order: o.id });
+    const K = KINDS[l.kind] || KINDS.furnished;
+    const ph = l.photos || [];
+    const main = h('img', { class: 'main', alt: '' }), cap = h('div', { class: 'muted' }), thumbs = h('div', { class: 'thumbs' });
+    const show = i => { main.src = photoUrl(ph[i].file); cap.textContent = ph[i].label; [...thumbs.children].forEach((t, j) => t.classList.toggle('on', j === i)); };
+    ph.forEach((p, i) => thumbs.append(h('img', { src: photoUrl(p.file), alt: p.label, onclick: () => show(i) })));
+    if (ph.length) show(0);
+    const modal = $('#modal');
+    const close = () => { modal.replaceChildren(); document.body.style.overflow = ''; };
+    document.body.style.overflow = 'hidden';
+    modal.replaceChildren(h('div', { class: 'modal', onclick: e => { if (e.target.classList.contains('modal')) close(); } },
+      h('div', { class: 'box' },
+        h('button', { class: 'btn sm x', onclick: close }, '✕ إغلاق'),
+        h('h2', {}, l.title),
+        ph.length ? h('div', { class: 'gal' }, main, cap, ph.length > 1 ? thumbs : null) : h('div', { class: 'muted' }, 'لا صور لهذه الشقة'),
+        l.video ? h('video', { class: 'vid', controls: true, playsinline: true, preload: 'metadata', src: videoUrl(l.video) }) : null,
+        h('div', { class: 'price' }, money(l.price) + ' ' + K.per),
+        l.description ? h('p', { style: 'white-space:pre-wrap' }, l.description) : null,
+        h('div', { class: 'muted' }, '📍 ' + l.address),
+        !l.available ? h('div', { class: 'note' }, 'هذا العرض غير منشور حالياً.') : null,
+        h('div', { class: 'note' }, '🔒 رقم صاحب الشقة ورابط الموقع في الخرائط يظهران لك في «طلباتي» بعد تسليم المبلغ للوسيط.'))));
+  } catch (e) { toast(e.message, false); }
+}
 async function resendOrder(o) {
   if (!confirm('إعادة إرسال هذا الطلب بنفس البيانات؟')) return;
   try { await rpc('resend_my_order', { p_order: o.id }); toast('تمت إعادة إرسال طلبك ✅'); ordersView(); } catch (e) { toast(e.message, false); }
@@ -52,6 +77,7 @@ async function ordersView() {
       const [cls, txt] = STEP(o);
       return h('div', { class: 'card pad' },
         h('div', {}, h('b', {}, o.listing_title + ' '), h('span', { class: 'step ' + cls }, txt)),
+        h('div', { style: 'margin:6px 0' }, h('button', { class: 'btn sm', onclick: () => showOrderListing(o) }, '🏠 تفاصيل الشقة')),
         h('div', { class: 'muted' }, '📍 ' + o.address),
         h('div', {}, period(o) + ' — ' + o.units + ' ' + unitWord(o)),
         h('div', {}, 'المبلغ الإجمالي: ', h('b', {}, money(o.total))),

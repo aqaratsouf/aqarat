@@ -1,0 +1,1 @@
+-- my_order_listing(p_order): listing details for client's own order. Applied in Supabase.
