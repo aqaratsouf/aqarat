@@ -76,7 +76,8 @@ requireAuth(app, { title: 'صاحب الشقة', sub: 'سجّل دخولك أو 
   const tabs = setNav([['عروضي', '#', () => { myListingsView(); lb.refresh(true); }, '📋'], ['إضافة عرض', '#', add, '➕'], ['الرئيسية', 'index.html', null, '🌐'], ['خروج', '#', logout]]);
   pushPrompt(app);
   const lb = liveBadge({ key: 'o_' + user.id, fetch: () => rpc('my_listings'), id: l => l.id, sig: l => [l.status, l.status_note || '', l.bookings.length, l.bookings.filter(b => b.paid).length].join(':'), link: tabs[0] });
-  myListingsView(); lb.refresh(true); sideWorker();
+  if (location.hash === '#add') add(); else myListingsView();
+  lb.refresh(true); sideWorker();
 });
 
 function addView(user, onDone, edit) {
