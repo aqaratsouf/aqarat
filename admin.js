@@ -220,7 +220,7 @@ async function listingsView() {
   const grid = h('div', { class: 'grid' });
   for (const l of ls) {
     grid.append(h('div', { class: 'card' },
-      l.photos[0] ? h('img', { class: 'ph', loading: 'lazy', alt: '', src: photoUrl(l.photos[0].file) }) : null,
+      photoStrip(l.photos),
       h('div', { class: 'body' },
         h('div', {}, h('b', {}, l.title + ' '), h('span', { class: 'badge ' + l.status }, ST[l.status])),
         h('div', { class: 'muted' }, KL[l.kind] + ' — ' + l.address),
@@ -546,3 +546,14 @@ async function boot() {
   loginView();
 }
 boot();
+
+// شريط صور قابل للسحب (تمرير أفقي) مع عدّاد
+function photoStrip(ph) {
+  if (!ph || !ph.length) return null;
+  const cnt = h('span', { class: 'pcnt' }, '1 / ' + ph.length);
+  const strip = h('div', { class: 'pstrip' }, ...ph.map(p => h('div', { class: 'pslide' },
+    h('img', { loading: 'lazy', alt: p.label || '', src: photoUrl(p.file), onclick: () => window.open(photoUrl(p.file), '_blank') }),
+    p.label ? h('span', { class: 'plab' }, p.label) : null)));
+  strip.addEventListener('scroll', () => { const i = Math.round(Math.abs(strip.scrollLeft) / strip.clientWidth); cnt.textContent = (Math.min(i, ph.length - 1) + 1) + ' / ' + ph.length; }, { passive: true });
+  return h('div', { class: 'pwrap' }, strip, ph.length > 1 ? cnt : null, ph.length > 1 ? h('div', { class: 'phint' }, '↔ اسحب لرؤية بقية الصور (' + ph.length + ')') : null);
+}
