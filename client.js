@@ -86,7 +86,11 @@ async function ordersView() {
           h('button', { class: 'btn pri sm', onclick: () => resendOrder(o) }, '🔄 إعادة إرسال'),
           h('button', { class: 'btn sm', onclick: () => editOrder(o) }, '✏️ تعديل'),
           h('button', { class: 'btn red sm', onclick: () => deleteOrder(o) }, '🗑️ حذف')) : null,
-        o.status === 'confirmed' && !o.paid ? h('div', { class: 'note' }, 'عليك الآن تسليم المبلغ الإجمالي للوسيط. بعد استلامه تظهر لك هنا بيانات صاحب الشقة ورابط موقع الشقة، ونرسلها لك أيضاً عبر واتساب.') : null,
+        o.status === 'confirmed' && !o.paid ? h('div', { class: 'note' }, h('b', {}, 'تسليم المبلغ — يُسلَّم كل مبلغ لجهته على حدة:'),
+          h('div', { class: 'sum' }, h('div', {}, h('span', {}, '1️⃣ مبلغ الوسيط (تسلّمه للوسيط الآن)'), h('b', {}, money(o.commission))),
+            h('div', {}, h('span', {}, '2️⃣ مبلغ صاحب الشقة (تسلّمه لصاحب الشقة مباشرة)'), h('b', {}, money(o.owner_total))),
+            h('div', {}, h('span', {}, 'المجموع'), h('b', {}, money(o.total)))),
+          'بعد تسليم مبلغ الوسيط تظهر لك هنا بيانات صاحب الشقة ورابط موقع الشقة، ونرسلها لك أيضاً عبر واتساب.') : null,
         o.paid ? h('div', { class: 'sum' }, h('div', {}, h('span', {}, 'صاحب الشقة'), h('span', {}, o.owner_name)),
           h('div', {}, h('span', {}, 'هاتفه'), h('a', { class: 'link', href: 'tel:' + o.owner_phone }, o.owner_phone)),
           o.map_link ? h('div', {}, h('span', {}, 'الموقع'), h('a', { class: 'link', href: o.map_link, target: '_blank', rel: 'noopener' }, '📍 فتح الموقع في الخرائط')) : null) : null);
