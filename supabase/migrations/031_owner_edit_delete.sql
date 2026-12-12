@@ -1,0 +1,1 @@
+-- listings.owner_deleted; delete_my_listing(); update_my_listing allows editing active (returns to pending); my_listings hides owner_deleted. Applied in Supabase.
