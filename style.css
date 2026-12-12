@@ -216,3 +216,13 @@ body.pub header.top>.inst{grid-column:1;justify-self:start;margin:0;padding:7px 
 .quick a{padding:12px 4px}.quick b{font-size:12.5px;white-space:nowrap}
 body.pub header.top>*{grid-row:1}
 .quick{margin-top:-14px}
+/* الشريط في الأعلى ونحيف */
+body.pub{padding-bottom:20px}
+body.pub .tabbar{position:sticky;top:var(--hh,60px);bottom:auto;inset-inline:auto;z-index:30;border-radius:0;box-shadow:0 3px 10px rgba(11,42,91,.1);padding:4px 6px;gap:2px;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
+body.pub .tabbar::-webkit-scrollbar{display:none}
+body.pub .tabbar .tb{flex:1 0 auto;flex-direction:row;gap:6px;padding:7px 12px;border-radius:999px;align-items:center;justify-content:center;min-width:0}
+body.pub .tabbar .tb .ic{font-size:17px;transform:none!important}
+body.pub .tabbar .tb .lb{font-size:12.5px;white-space:nowrap}
+body.pub .tabbar .tb.on{background:#e8f3f1;color:var(--navy)}
+body.pub .tabbar .tb.on::after{display:none}
+body.pub .tabbar .bdg{top:-4px;inset-inline-end:-2px}
