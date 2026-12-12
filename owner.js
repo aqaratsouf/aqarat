@@ -1,5 +1,5 @@
 const app = $('#app');
-const LSTATE = { pending: ['wait', '⏳ قيد المراجعة'], active: ['done', '✅ منشور للزبائن'], hidden: ['no', '⏸️ مخفي حالياً'], expired: ['no', '⌛ انتهت مدته (لا طلبات)'] };
+const LSTATE = { pending: ['wait', '⏳ قيد المراجعة'], active: ['done', '✅ منشور للزبائن'], hidden: ['no', '❌ تم رفض العرض'], expired: ['no', '⌛ انتهت مدته (لا طلبات)'] };
 const KLB = { furnished: 'مجهزة (باليوم)', unfurnished: 'غير مجهزة (بالشهر)' };
 
 function listingDetails(l) {
@@ -27,7 +27,7 @@ async function myListingsView() {
         h('div', {}, h('b', {}, l.title + ' '), h('span', { class: 'step ' + cls }, txt)),
         h('div', { class: 'muted' }, KLB[l.kind] + ' — سعرك: ' + money(l.price)),
         listingDetails(l),
-        l.status_note ? h('div', { class: 'note' }, 'ملاحظة الإدارة: ' + l.status_note) : null,
+        l.status_note ? h('div', { class: 'note' }, (l.status === 'hidden' ? 'سبب الرفض: ' : 'ملاحظة الإدارة: ') + l.status_note) : null,
         l.status === 'expired' ? h('button', { class: 'btn pri sm', style: 'margin-inline-end:6px', onclick: async () => { try { await rpc('renew_my_listing', { p_id: l.id }); toast('أُرسل طلب التجديد، وينتظر موافقة الإدارة'); myListingsView(); } catch (e) { toast(e.message, false); } } }, '🔄 تجديد العرض (بانتظار الموافقة)') : null,
         h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin:8px 0' },
           h('button', { class: 'btn sm', onclick: () => { if (l.status === 'active' && !confirm('سيُرسَل عرضك للمراجعة من جديد ويختفي عن الزبائن حتى توافق الإدارة على نشره. متابعة؟')) return; editListing(l.id); } }, l.status === 'active' ? '✏️ تعديل وإعادة الإرسال للمراجعة' : '✏️ تعديل وإعادة الإرسال'),
