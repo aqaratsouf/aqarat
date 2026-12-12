@@ -1,0 +1,1 @@
+-- Web Push: push_config (VAPID), push_subs, save_push_sub/delete_push_sub/push_public_key, trigger trg_push_new_listing -> edge function push-new-listing (first publish). Applied in Supabase.

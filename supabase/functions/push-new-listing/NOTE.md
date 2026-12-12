@@ -1,0 +1,1 @@
+Edge function `push-new-listing` is deployed in Supabase (verify_jwt=false; authenticated by x-push-secret from push_config). Uses npm:web-push to notify all push_subs when a listing is first published.

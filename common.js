@@ -263,3 +263,30 @@ function liveBadge({ key, fetch, id, sig, link }) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
   return { refresh };
 }
+
+// ===== إشعارات الهاتف (Web Push) =====
+const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+async function pushSubscribe() {
+  const reg = await navigator.serviceWorker.ready;
+  if (Notification.permission !== 'granted' && (await Notification.requestPermission()) !== 'granted') throw new Error('لم تسمح بالإشعارات من إعدادات المتصفح');
+  const key = await rpc('push_public_key');
+  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(key) });
+  const j = sub.toJSON();
+  await rpc('save_push_sub', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+  try { localStorage.setItem('aq_push', '1'); } catch {}
+}
+// بطاقة «فعّل التنبيهات» تظهر أعلى الصفحة للمستخدم المسجّل
+async function pushPrompt(where) {
+  if (!pushOK() || !where) return;
+  let on = false; try { on = localStorage.getItem('aq_push') === '1'; } catch {}
+  if (Notification.permission === 'denied') return;
+  if (on && Notification.permission === 'granted') { pushSubscribe().catch(() => {}); return; }
+  try { if (localStorage.getItem('aq_push_no') === '1') return; } catch {}
+  const btn = h('button', { class: 'btn pri sm' }, '🔔 تفعيل');
+  const no = h('button', { class: 'btn sm', style: 'margin-inline-start:6px' }, 'لاحقاً');
+  const box = h('div', { class: 'note push' }, h('b', {}, '🔔 اشعارات العروض الجديدة'), h('div', { class: 'muted' }, 'يصلك إشعار على هاتفك فور نشر شقة جديدة للكراء.'), h('div', { style: 'margin-top:8px' }, btn, no));
+  btn.onclick = async () => { try { await pushSubscribe(); box.remove(); toast('تم تفعيل الإشعارات ✅'); } catch (e) { toast(e.message, false); } };
+  no.onclick = () => { try { localStorage.setItem('aq_push_no', '1'); } catch {} box.remove(); };
+  where.before(box);
+}

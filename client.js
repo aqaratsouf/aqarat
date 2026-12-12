@@ -51,6 +51,7 @@ async function ordersView() {
 requireAuth(app, { title: 'ابحث عن شقة للكراء', sub: 'سجّل دخولك أو أنشئ حساباً لتتصفح الشقق وتتابع طلباتك.' }, user => {
   me = user;
   const tabs = setNav([['الشقق', '#', () => (kind ? listView() : chooseView()), '🏠'], ['طلباتي', '#', () => { ordersView(); lb.refresh(true); }, '🧾'], ['الرئيسية', 'index.html', null, '🌐'], ['خروج', '#', logout]]);
+  pushPrompt(app);
   const lb = liveBadge({ key: 'c_' + user.id, fetch: () => rpc('my_orders'), id: o => o.id, sig: o => o.status + ':' + o.paid, link: tabs[1] });
   let pref = (user.user_metadata || {}).pref_kind;
   try { pref = pref || localStorage.getItem('aq_kind'); } catch {}
