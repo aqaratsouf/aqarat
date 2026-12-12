@@ -91,6 +91,8 @@ const title = h('input', { required: true, maxlength: 80, placeholder: 'مثال
 const desc = h('textarea', { rows: 3, maxlength: 1000, placeholder: 'عدد الغرف، الطابق، التجهيزات، التكييف...' });
 const oname = h('input', { required: true, maxlength: 80, autocomplete: 'name', value: userName(user) });
 const ophone = h('input', { type: 'tel', required: true, inputmode: 'tel', placeholder: '05XXXXXXXX' });
+const communeSel = h('select', { required: true }, h('option', { value: '' }, '— اختر البلدية —'), ...COMMUNES.map(x => h('option', { value: x }, x)));
+const district = h('input', { maxlength: 60, required: true, placeholder: 'مثال: الناظور، الرمال، 19 مارس' });
 const addr = h('input', { required: true, maxlength: 200, placeholder: 'الحي / الشارع / أقرب معلم' });
 const mapurl = h('input', { type: 'url', maxlength: 500, placeholder: 'رابط Google Maps (اختياري)' });
 const locBtn = h('button', { type: 'button', class: 'btn sm' }, '📍 استخدم موقعي الحالي (وأنت داخل الشقة)');
@@ -165,7 +167,8 @@ form.append(
   h('label', {}, 'وصف الشقة'), desc,
   h('div', { class: 'row' }, h('div', {}, h('label', {}, 'اسمك واللقب'), oname), h('div', {}, h('label', {}, 'رقم هاتفك'), ophone)),
   h('div', { class: 'muted' }, '🔒 رقم هاتفك لا يظهر للزبائن أبداً.'),
-  h('label', {}, 'موقع الشقة'), addr, h('div', { style: 'margin:6px 0' }, locBtn, locInfo), mapurl,
+  h('div', { class: 'row' }, h('div', {}, h('label', {}, 'البلدية'), communeSel), h('div', {}, h('label', {}, 'الحي'), district)),
+  h('label', {}, 'العنوان / أقرب معلم'), addr, h('div', { style: 'margin:6px 0' }, locBtn, locInfo), mapurl,
   priceLabel, price, preview,
   h('h4', {}, 'صور الشقة'),
   h('div', { class: 'muted' }, 'أضف صوراً للغرف والمطبخ والحمام (صورة واحدة على الأقل، حتى 20).'),
@@ -190,14 +193,16 @@ form.addEventListener('submit', async ev => {
     const body = {
       kind: kindSel.value, title: title.value, description: desc.value, owner_name: oname.value, owner_phone: ophone.value,
       address: addr.value, lat, lng, map_url: mapurl.value, price: parseInt(price.value), photos };
-    if (edit) await rpc('update_my_listing', { p_id: edit.id, p: body }); else await rpc('submit_listing', { p: body });
+    let lid = edit && edit.id;
+    if (edit) await rpc('update_my_listing', { p_id: edit.id, p: body }); else { const r = await rpc('submit_listing', { p: body }); lid = r.id; }
+    await rpc('set_listing_area', { p_id: lid, p_commune: communeSel.value, p_district: district.value });
     form.replaceChildren(h('div', { class: 'sum' }, h('h3', {}, '✅ تم استلام عرضك'),
       h('p', {}, '⏳ حالة العرض الآن: قيد المراجعة. سننشره بعد الموافقة عليه، وتتابع حالته وحجوزاته من «عروضي».'),
       h('button', { type: 'button', class: 'btn pri', onclick: onDone }, 'الذهاب إلى عروضي')));
   } catch (e) { toast(e.message, false); btn.disabled = false; btn.textContent = 'إرسال العرض'; }
 });
 
-if (edit) { kindSel.value = edit.kind; title.value = edit.title; desc.value = edit.description || ''; oname.value = edit.owner_name; ophone.value = edit.owner_phone; addr.value = edit.address; mapurl.value = edit.map_url || ''; price.value = edit.price; lat = edit.lat; lng = edit.lng; agree.checked = true; }
+if (edit) { kindSel.value = edit.kind; title.value = edit.title; desc.value = edit.description || ''; oname.value = edit.owner_name; ophone.value = edit.owner_phone; addr.value = edit.address; communeSel.value = edit.commune || ''; district.value = edit.district || ''; mapurl.value = edit.map_url || ''; price.value = edit.price; lat = edit.lat; lng = edit.lng; agree.checked = true; }
 rpc('get_rate').then(r => { RATE = Number(r); upd(); }).catch(upd);
 upd();
   return form;

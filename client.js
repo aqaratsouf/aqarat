@@ -3,7 +3,7 @@ const KINDS = {
   unfurnished: { tab: 'شقق غير مجهزة (بالشهر)', unit: 'شهر', units: 'عدد الأشهر', per: 'للشهر الواحد' },
 };
 const RELATIONS = ['زوجة', 'زوج', 'ابن', 'ابنة', 'أب', 'أم', 'أخ', 'أخت', 'جد', 'جدة', 'أخرى'];
-let kind = null, me = null;
+let kind = null, me = null, ALL = [], F = { commune: '', district: '', max: '' };
 const app = $('#app');
 const remember = k => { try { localStorage.setItem('aq_kind', k); } catch {} sb.auth.updateUser({ data: { pref_kind: k } }).catch(() => {}); };
 
@@ -21,7 +21,8 @@ function chooseView() {
 }
 
 function listView() {
-  app.replaceChildren(h('div', { class: 'tabs', id: 'ktabs' }), h('div', { class: 'grid', id: 'grid' }));
+  app.replaceChildren(h('div', { class: 'tabs', id: 'ktabs' }), h('div', { id: 'flt' }), h('div', { class: 'grid', id: 'grid' }));
+  F = { commune: '', district: '', max: '' };
   renderTabs(); load();
   }
 
@@ -113,9 +114,29 @@ requireAuth(app, { title: 'ابحث عن شقة للكراء', sub: 'سجّل د
 async function load() {
   const g = $('#grid'); g.replaceChildren(h('div', { class: 'empty' }, 'جاري التحميل...'));
   try {
-    const list = await rpc('public_listings', { p_kind: kind });
+    ALL = await rpc('public_listings', { p_kind: kind });
+    F = { commune: '', district: '', max: '' };
+    renderFilters(); showList(); return;
+  } catch (e) { g.replaceChildren(h('div', { class: 'empty' }, e.message)); }
+}
+function renderFilters() {
+  const box = $('#flt'); if (!box) return;
+  const communes = [...new Set(ALL.map(l => l.commune).filter(Boolean))];
+  const districts = [...new Set(ALL.filter(l => !F.commune || l.commune === F.commune).map(l => l.district).filter(Boolean))];
+  const cs = h('select', { onchange: () => { F.commune = cs.value; F.district = ''; renderFilters(); showList(); } }, h('option', { value: '' }, 'كل البلديات'), ...communes.map(x => h('option', { value: x }, x)));
+  const ds = h('select', { onchange: () => { F.district = ds.value; showList(); } }, h('option', { value: '' }, 'كل الأحياء'), ...districts.map(x => h('option', { value: x }, x)));
+  const mx = h('input', { type: 'number', min: 0, inputmode: 'numeric', placeholder: 'أقصى سعر (DA)', value: F.max, oninput: () => { F.max = mx.value; showList(); } });
+  cs.value = F.commune; ds.value = F.district;
+  const reset = h('button', { class: 'btn sm', onclick: () => { F = { commune: '', district: '', max: '' }; renderFilters(); showList(); } }, '✖ مسح الفرز');
+  box.replaceChildren(h('div', { class: 'card pad', style: 'margin:10px 0' }, h('b', {}, '🔎 فرز العروض (اختياري)'),
+    h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0' }, cs, ds), mx, h('div', { style: 'margin-top:8px' }, reset)));
+}
+function showList() {
+  const g = $('#grid'); if (!g) return;
+  try {
+    const list = ALL.filter(l => (!F.commune || l.commune === F.commune) && (!F.district || l.district === F.district) && (!F.max || l.client_price <= +F.max));
     g.replaceChildren();
-    if (!list.length) g.append(h('div', { class: 'empty' }, 'لا توجد عروض حالياً في هذا القسم.'));
+    if (!list.length) g.append(h('div', { class: 'empty' }, ALL.length ? 'لا توجد عروض تطابق الفرز. جرّب تغيير الشروط.' : 'لا توجد عروض حالياً في هذا القسم.'));
     for (const l of list) {
       const first = l.photos[0];
       g.append(h('div', { class: 'card', style: 'cursor:pointer', onclick: () => openListing(l) },

@@ -1,0 +1,1 @@
+-- listings.commune/district, set_listing_area(), get_my_listing + public_listings extended. Applied in Supabase.
